@@ -58,7 +58,10 @@ async function indiceCacheado(request, env, clave) {
 }
 
 function lowerBoundFixed(bytes, stride, compareAt) {
-  const view = new DataView(bytes);
+  const buffer = ArrayBuffer.isView(bytes) ? bytes.buffer : bytes;
+  const offset = ArrayBuffer.isView(bytes) ? bytes.byteOffset : 0;
+  const length = ArrayBuffer.isView(bytes) ? bytes.byteLength : buffer.byteLength;
+  const view = new DataView(buffer, offset, length);
   let lo = 0, hi = Math.floor(bytes.byteLength / stride);
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
