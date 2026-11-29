@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787",
-    "deploy": "wrangler deploy --var \"ORIGENES_PERMITIDOS:https://chessrival.net,https://www.chessrival.net\" --var \"TWIC_ENABLED:true\"",
+    "deploy": "wrangler deploy --var \"ORIGENES_PERMITIDOS:https://chessrival.net,https://www.chessrival.net\"",
     "test": "node --test test/prueba.mjs test/estudio.mjs test/libro.mjs test/fide-historial.mjs test/fide-fuentes.mjs"
   },
   "devDependencies": {

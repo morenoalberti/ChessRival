@@ -26,7 +26,7 @@ function cabecerasCors(request, env) {
   return {
     'Access-Control-Allow-Origin': permitidos.includes('*') ? '*' : ok ? origen : permitidos[0] ?? '',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Clave-Ia, X-TWIC-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Clave-Ia',
     'Vary': 'Origin'
   };
 }
@@ -153,10 +153,6 @@ async function buscarTwicRemota(env, fide) {
 }
 
 async function buscarMegaRemota(request, env, { nombre, fide, elo }) {
-  const twicActivo = env.TWIC_ENABLED === 'true';
-  if (twicActivo && (!env.TWIC_ACCESS_KEY || request.headers.get('X-TWIC-Key') !== env.TWIC_ACCESS_KEY)) {
-    throw new ErrorUsuario('Introduce la clave privada para consultar las partidas TWIC.', 401);
-  }
   let ids = await idsPorFide(request, env, fide);
   if (!ids.length) ids = await idPorNombre(request, env, nombre);
   const respuestas = [];
@@ -173,20 +169,18 @@ async function buscarMegaRemota(request, env, { nombre, fide, elo }) {
       return !n || Math.abs(n - buscadoElo) <= 250;
     })) ?? elegido;
   }
-  if (twicActivo) {
-    const twic = await buscarTwicRemota(env, fide);
-    if (twic.length) {
-      const existentes = new Set((elegido.partidas ?? []).map(g => g.pgn));
-      const nuevas = twic.filter(g => g.pgn && !existentes.has(g.pgn));
-      const partidas = [...(elegido.partidas ?? []), ...nuevas];
-      partidas.sort((a, b) => {
-        const da = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(a.pgn)?.[1] ?? '';
-        const db = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(b.pgn)?.[1] ?? '';
-        return db.localeCompare(da);
-      });
-      elegido = { ...elegido, candidatas: (elegido.candidatas ?? 0) + nuevas.length,
-        partidas: partidas.slice(0, 300) };
-    }
+  const twic = await buscarTwicRemota(env, fide);
+  if (twic.length) {
+    const existentes = new Set((elegido.partidas ?? []).map(g => g.pgn));
+    const nuevas = twic.filter(g => g.pgn && !existentes.has(g.pgn));
+    const partidas = [...(elegido.partidas ?? []), ...nuevas];
+    partidas.sort((a, b) => {
+      const da = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(a.pgn)?.[1] ?? '';
+      const db = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(b.pgn)?.[1] ?? '';
+      return db.localeCompare(da);
+    });
+    elegido = { ...elegido, candidatas: (elegido.candidatas ?? 0) + nuevas.length,
+      partidas: partidas.slice(0, 300) };
   }
   return elegido;
 }

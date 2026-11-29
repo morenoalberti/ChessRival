@@ -32,31 +32,7 @@ async function llamarLocal(ruta, cuerpo, señal = null) {
   return datos;
 }
 
-const TWIC_KEY_STORAGE = 'chessrival_twic_access_key';
-
-async function fetchMegaRemota(url, señal) {
-  const leerClave = () => { try { return localStorage.getItem(TWIC_KEY_STORAGE) || ''; } catch { return ''; } };
-  const pedirClave = () => {
-    const clave = window.prompt('Introduce tu clave privada para TWIC / Enter your private TWIC key. Solo se guarda en este navegador / Stored only in this browser.');
-    if (!clave?.trim()) return '';
-    try { localStorage.setItem(TWIC_KEY_STORAGE, clave.trim()); } catch { /* el siguiente intento aún puede usar la clave */ }
-    return clave.trim();
-  };
-  const consultar = (clave) => fetch(url, {
-    signal: señal,
-    headers: clave ? { 'X-TWIC-Key': clave } : {}
-  });
-  let clave = leerClave();
-  let response = await consultar(clave);
-  if (response.status === 401) {
-    const claveNueva = pedirClave();
-    if (claveNueva) {
-      clave = claveNueva;
-      response = await consultar(clave);
-    }
-  }
-  return response;
-}
+try { localStorage.removeItem('chessrival_twic_access_key'); } catch { /* almacenamiento no disponible */ }
 
 /** Los archivos de la base servidos por el servidor local, con la forma que espera ChessBaseDatabase (nombre + getFile()). */
 function handlesLocales(info) {
@@ -196,7 +172,7 @@ export function buscar(jugador, progreso, señal) {
     url.searchParams.set('nombre', jugador.name || '');
     url.searchParams.set('elo', jugador.rating || 0);
     url.searchParams.set('fide', jugador.fideId || '');
-    const response = await fetchMegaRemota(url, señal);
+    const response = await fetch(url, { signal: señal });
     const r = await response.json().catch(() => null);
     if (!response.ok) throw new ErrorBase(r?.error || `El servidor respondió con el error ${response.status}.`);
     const partidas = [];
