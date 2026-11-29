@@ -111,8 +111,19 @@ export async function descargarFoto(id) {
   return lienzo.toDataURL('image/jpeg', 0.85);
 }
 
-/** Título, edad, ELO por ritmo y resultados con blancas y negras: { titulo, edad, bloques: [{ titulo, elo, blancas, negras }] }. */
-export const estadisticasFide = (id) => pedir('/api/fide/estadisticas', { id });
+/** FIDE desde el servidor del sitio primero; el Worker intenta FIDE y usa Lichess solo como último respaldo. */
+export async function estadisticasFide(id) {
+  const url = new URL('/api/fide/estadisticas', location.origin);
+  url.searchParams.set('id', id);
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(18000) });
+    if (response.ok) {
+      const datos = await response.json();
+      if (datos?.fuente === 'FIDE' && !datos.parcial && datos.bloques?.some(b => b.blancas && b.negras)) return datos;
+    }
+  } catch { /* si el servidor del sitio no llega a FIDE, se consulta el respaldo */ }
+  return pedir('/api/fide/estadisticas', { id });
+}
 
 /** La evolución del ELO mes a mes: [{ fecha: 'AAAA-MM', standard, rapid, blitz }]. */
 export const historialElo = (id) => pedir('/api/fide/historial', { id });

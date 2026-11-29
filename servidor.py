@@ -29,6 +29,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 import copias_local
 import fotos_fide
+import estadisticas_fide
 import mega_sqlite
 import libro_sqlite
 from urllib.parse import parse_qs, urlsplit
@@ -412,6 +413,8 @@ class SinCache(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path == '/api/fide/foto':
             return self._foto_fide(enviar_cuerpo=True)
+        if urlsplit(self.path).path == '/api/fide/estadisticas':
+            return self._estadisticas_fide()
         if not self._es_local():
             return super().do_GET()                      # los archivos de la web no necesitan permiso
         if not self._permitido():
@@ -454,6 +457,16 @@ class SinCache(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         if enviar_cuerpo:
             self.wfile.write(datos)
+
+    def _estadisticas_fide(self):
+        parametros = parse_qs(urlsplit(self.path).query)
+        try:
+            return self._json(estadisticas_fide.obtener(parametros.get('id', [''])[0]))
+        except estadisticas_fide.EstadisticasNoDisponibles as ex:
+            return self._json({'error': str(ex)}, 503)
+        except Exception as ex:
+            self.log_error('FIDE estadísticas %s: %s: %s', parametros.get('id', [''])[0], type(ex).__name__, ex)
+            return self._json({'error': 'FIDE no está disponible en este momento.'}, 503)
 
     def do_POST(self):
         if not self._es_local():
