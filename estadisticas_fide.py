@@ -3,6 +3,7 @@ import json
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -21,7 +22,7 @@ def _leer(url, cabeceras=None, max_bytes=4 * 1024 * 1024):
     headers = {'User-Agent': _UA, 'Accept': '*/*', 'Cache-Control': 'no-cache'}
     headers.update(cabeceras or {})
     req = Request(url, headers=headers)
-    with urlopen(req, timeout=15) as response:
+    with urlopen(req, timeout=8) as response:
         data = response.read(max_bytes + 1)
     if len(data) > max_bytes:
         raise EstadisticasNoDisponibles('La respuesta de FIDE supera el tamaño permitido.')
@@ -70,11 +71,16 @@ def obtener(id_fide):
     perfil_url = f'https://ratings.fide.com/profile/{id_fide}/statistics?_={stamp}'
     ajax_url = 'https://ratings.fide.com/a_data_stats.php?' + urlencode({'id1': id_fide, 'id2': 0, '_': stamp})
     referer = f'https://ratings.fide.com/profile/{id_fide}/statistics'
-    html = _leer(perfil_url).decode('utf-8-sig', errors='replace')
-    raw = _leer(ajax_url, {
-        'Referer': referer,
-        'X-Requested-With': 'XMLHttpRequest',
-    }, 1024 * 1024).decode('utf-8-sig', errors='replace').strip()
+    # FIDE expone el perfil y los resultados en dos URLs independientes; pídelo a la vez
+    # para que un endpoint lento no alargue también la respuesta del otro.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        perfil_futuro = pool.submit(_leer, perfil_url)
+        datos_futuro = pool.submit(_leer, ajax_url, {
+            'Referer': referer,
+            'X-Requested-With': 'XMLHttpRequest',
+        }, 1024 * 1024)
+        html = perfil_futuro.result().decode('utf-8-sig', errors='replace')
+        raw = datos_futuro.result().decode('utf-8-sig', errors='replace').strip()
     try:
         datos = json.loads(raw)
     except (json.JSONDecodeError, TypeError) as ex:
