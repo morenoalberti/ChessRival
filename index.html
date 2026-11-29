@@ -34,8 +34,11 @@
   <link rel="stylesheet" href="css/utilidades.css">
   <link rel="stylesheet" href="css/ficha-fide-emergente.css">
   <link rel="stylesheet" href="css/fide-tarjetas.css">
-  <!-- Sin selector de carpetas (móviles, Firefox, Safari) no se puede elegir la base de datos ni el libro: se ocultan -->
-  <script>if (!('showDirectoryPicker' in window)) document.documentElement.classList.add('sin-carpetas');</script>
+  <!-- En la web pública, las bases y el libro se consultan desde Cloudflare; solo se eligen en la versión local. -->
+  <script>
+    if (!['localhost', '127.0.0.1'].includes(location.hostname)) document.documentElement.classList.add('bases-cloudflare');
+    if (!('showDirectoryPicker' in window)) document.documentElement.classList.add('sin-carpetas');
+  </script>
   <script defer src="js/analytics.js?v=20261120-cloudflare1"></script>
 </head>
 <body>

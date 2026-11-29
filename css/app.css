@@ -453,6 +453,7 @@ button.candidato:hover, button.candidato:focus-visible { background: #EAF1FF; ou
 /* Navegadores sin selector de carpetas: la base de datos y el libro de aperturas no se pueden elegir, así que no se muestran */
 .sin-carpetas #megaBanner, .sin-carpetas #libroBanner { display: none; }
 .sin-carpetas .banners { display: none; }
+.bases-cloudflare .banners { display: none !important; }
 
 /* ---------- Móvil: la página ya no exige 760 px de ancho ---------- */
 @media (max-width: 760px) {
