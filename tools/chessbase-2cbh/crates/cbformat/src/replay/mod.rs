@@ -286,7 +286,7 @@ pub fn play(board: &mut Board, word: u16) -> std::result::Result<Option<Move>, M
 
 /// The most variations open at once in one walk. Each open variation keeps a
 /// saved board, so this bounds the walk's memory whatever a move record
-/// holds; the deepest nesting in the whole Mega Database 2026 is 74.
+/// holds; the deepest nesting in the whole chess database 2026 is 74.
 pub const MAX_VARIATION_DEPTH: usize = 1024;
 
 /// Counts from a full walk of a move tree.

@@ -97,21 +97,22 @@ export async function borrarPartidasDe(jugadorClave) {
 }
 
 /** Texto para la tarjeta: cada fuente con el porcentaje de las partidas del jugador que están en ella, una por línea. */
-function textoFuentes(partidas, nombreMega = '') {
+function textoFuentes(partidas) {
   if (!partidas.length) return '—';
   const porFuente = new Map();
   for (const p of partidas) for (const f of (p.origen ?? '').split(';').filter(Boolean)) porFuente.set(f, (porFuente.get(f) ?? 0) + 1);
   if (!porFuente.size) return '—';
   const pct = (n) => { const v = n * 100 / partidas.length; return v < 1 ? '<1 %' : `${Math.round(v)} %`; };
-  const rango = (f) => (f === 'MegaDatabase' ? 0 : f === 'YottaChess' ? 1 : 2);
-  return [...porFuente].sort((a, b) => rango(a[0]) - rango(b[0]) || b[1] - a[1]).map(([f, n]) => `${f === 'MegaDatabase' ? nombreMega || 'Base de datos' : f} · ${pct(n)}`).join('\n');
+  const mostrarFuente = (f) => ['Base de datos', 'YottaChess', 'AhoraAjedrez', 'PGN'].includes(f) ? f : 'Base de datos';
+  const rango = (f) => (mostrarFuente(f) === 'Base de datos' ? 0 : mostrarFuente(f) === 'YottaChess' ? 1 : 2);
+  return [...porFuente].sort((a, b) => rango(a[0]) - rango(b[0]) || b[1] - a[1]).map(([f, n]) => `${mostrarFuente(f)} · ${pct(n)}`).join('\n');
 }
 
 /** Pone en todas las tarjetas del jugador lo que muestran de sus partidas: cuántas, de dónde vienen y si están listas. */
 export async function refrescarTarjetasDe(jugadorClave) {
   const partidas = await listarPartidas(jugadorClave);
   const visibles = partidas.length;
-  const fuentes = textoFuentes(partidas, (await leerAjuste('mega_nombre', '')) ?? '');
+  const fuentes = textoFuentes(partidas);
   await tx('tarjetas', 'readwrite', async (c) => {
     for (const t of await prom(c.getAll())) {
       if (claveJugador(t) !== jugadorClave) continue;

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use crate::sync::lock;
 
 /// The budget when `OSCHESS_BRIDGE_SEARCH_MIB` does not set another: 1 GiB. A
-/// Mega Database of 12 million games needs about 330 MB with three sort orders.
+/// chess database of 12 million games needs about 330 MB with three sort orders.
 pub const DEFAULT_BUDGET_MIB: usize = 1024;
 /// Bytes a worker reserves at a time as a structure grows: a 256th of the
 /// budget, from 64 KiB to 1 MiB, so that sixteen workers' unused steps stay a

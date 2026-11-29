@@ -89,7 +89,7 @@ test('El asistente prepara el resumen con ambos colores y lo envía sin confundi
 const archivoCarpeta = (nombre, texto) => [nombre, { kind: 'file', getFile: async () => ({ ...archivoFuentes(texto), name: nombre }) }];
 const carpetaPrueba = archivos => ({ queryPermission: async () => 'granted', async *entries() { yield* archivos; } });
 
-test('La búsqueda previa en MegaDatabase no guarda partidas y se reutiliza al importar, sin recorrer la base otra vez', async () => {
+test('La búsqueda previa en la base de datos no guarda partidas y se reutiliza al importar, sin recorrer la base otra vez', async () => {
   const anterior = mega.estado.base, jugador = { ...jugadorFuentes, fideId: '8812360', rating: 2100 };
   let busquedas = 0;
   const avances = [];
@@ -113,7 +113,7 @@ test('La búsqueda previa en MegaDatabase no guarda partidas y se reutiliza al i
   } finally { mega.estado.base = anterior; }
 });
 
-test('Cerrar durante la búsqueda de MegaDatabase la cancela sin guardar partidas', async () => {
+test('Cerrar durante la búsqueda en la base de datos la cancela sin guardar partidas', async () => {
   const anterior = mega.estado.base, jugador = { ...jugadorFuentes, fideId: '8812361' };
   let busquedas = 0;
   const control = new AbortController();
@@ -127,7 +127,7 @@ test('Cerrar durante la búsqueda de MegaDatabase la cancela sin guardar partida
   } finally { mega.estado.base = anterior; }
 });
 
-test('MegaDatabase distingue una búsqueda vacía de un fallo y permite reintentar tras el fallo', async () => {
+test('La base de datos distingue una búsqueda vacía de un fallo y permite reintentar tras el fallo', async () => {
   const anterior = mega.estado.base;
   let intentos = 0;
   mega.estado.base = { buscar: async () => { if (++intentos === 1) throw new Error('Lectura fallida'); return [{ candidatas: 0, noLegibles: 0, partidas: [] }]; } };
@@ -311,7 +311,7 @@ test('Una inicial adicional requiere mismos apellidos y primer nombre completo; 
   assert.equal(colorDelJugador(jugadorFuentes, leerPgn(pgnFuentes(true).replace('[White ', '[WhiteFideId "999"]\n[White '))[0]), null);
 });
 
-test('YottaChess y AhoraAjedrez se importan juntos sin duplicar; MegaDatabase une su fuente y conserva análisis y anotaciones', async () => {
+test('YottaChess y AhoraAjedrez se importan juntos sin duplicar; la base de datos une su fuente y conserva análisis y anotaciones', async () => {
   const clave = 'f:8812345';
   const yotta = { ...await leerArchivo(archivoFuentes(pgnFuentes()), jugadorFuentes), fuente: 'YottaChess' };
   const ahora = { ...await leerArchivo(archivoFuentes(pgnFuentes(true)), jugadorFuentes), fuente: 'AhoraAjedrez' };
@@ -322,23 +322,23 @@ test('YottaChess y AhoraAjedrez se importan juntos sin duplicar; MegaDatabase un
   assert.equal(p.origen, 'YottaChess;AhoraAjedrez');
   await guardarEdicion(p.id, { notas: [{ ruta: 'e2e4', texto: 'Conservar nota' }], variantes: [] });
   await db.tx('analisis', 'readwrite', a => db.prom(a.put({ partidaId: p.id, jugadorClave: clave, prueba: 'Conservar análisis' })));
-  const mega = await guardarPartidas(clave, [{ partida: leerPgn(pgnFuentes())[0], color: 'B', ritmo: 1 }], 'MegaDatabase');
+  const mega = await guardarPartidas(clave, [{ partida: leerPgn(pgnFuentes())[0], color: 'B', ritmo: 1 }], 'Base de datos');
   assert.equal(mega.nuevas, 0); assert.equal(mega.repetidas, 1);
   const [conservada] = await listarPartidas(clave);
   assert.equal(conservada.id, p.id); assert.equal(conservada.pgn, p.pgn);
-  assert.equal(conservada.origen, 'YottaChess;AhoraAjedrez;MegaDatabase');
+  assert.equal(conservada.origen, 'YottaChess;AhoraAjedrez;Base de datos');
   assert.equal((await cargarEdicion(p.id)).notas[0].texto, 'Conservar nota');
   assert.equal((await db.tx('analisis', 'readonly', a => db.prom(a.get(p.id)))).prueba, 'Conservar análisis');
 });
 
-test('Los dos PGN tampoco duplican una partida que ya estaba en MegaDatabase', async () => {
+test('Los dos PGN tampoco duplican una partida que ya estaba en la base de datos', async () => {
   const j = { ...jugadorFuentes, fideId: '8812346' }, clave = 'f:8812346';
-  await guardarPartidas(clave, [{ partida: leerPgn(pgnFuentes())[0], color: 'B', ritmo: 1 }], 'MegaDatabase');
+  await guardarPartidas(clave, [{ partida: leerPgn(pgnFuentes())[0], color: 'B', ritmo: 1 }], 'Base de datos');
   const lecturas = await Promise.all([['YottaChess', false], ['AhoraAjedrez', true]].map(async ([fuente, abreviado]) => ({ ...await leerArchivo(archivoFuentes(pgnFuentes(abreviado)), j), fuente })));
   const r = await importar(j, lecturas);
   assert.equal(r.nuevas, 0); assert.equal(r.repetidas, 2);
   const lista = await listarPartidas(clave);
-  assert.equal(lista.length, 1); assert.equal(lista[0].origen, 'MegaDatabase;YottaChess;AhoraAjedrez');
+  assert.equal(lista.length, 1); assert.equal(lista[0].origen, 'Base de datos;YottaChess;AhoraAjedrez');
 });
 
 test('La deduplicación entre fuentes conserva encuentros de fechas distintas y no presume duplicados sin fecha completa', async () => {

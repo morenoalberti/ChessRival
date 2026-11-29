@@ -9,7 +9,7 @@ disagree with it or add to it.
 
 Every finding below was measured with `cbtool verify` and small probes over:
 
-- a Mega Database 2026 of 11,966,514 records, and
+- a chess database 2026 of 11,966,514 records, and
 - 306 smaller databases written by ChessBase '26 (282,224 games), among them
   weekly Mega updates, user databases and a database also converted to the
   previous CBH format and compared game by game through an independent CBH
@@ -58,7 +58,7 @@ tournaments without a type, so normal.
 
 Evidence, counting tournaments whose title names the time control:
 
-- the Mega Database's 111,168 tournaments: `0x20` is set in 1,239 of the
+- the chess database's 111,168 tournaments: `0x20` is set in 1,239 of the
   1,339 whose title contains "blitz" and in 1,881 others, `0x40` in 1,588 of
   the 1,710 whose title contains "rapid" and in 2,861 others, and `0x80` in
   20 tournaments;
@@ -548,7 +548,7 @@ stream, `<id>.moves` (see "Move stream" below). Integers are little-endian.
   20, which the tree did not count, when it does (#146). Such a game holds
   the structure beyond ply 20, so only the games marked so are replayed then.
   The pieces matter: every pawnless ending shares one pawn structure, 186,041
-  games of the Mega Database, and with the pieces counted the most crowded
+  games of the chess database, and with the pieces counted the most crowded
   bucket, bare kings, holds 38,367.
 - **Header** (128 bytes):
 
@@ -914,7 +914,7 @@ line ever had, so that a search by a position fragment or by material rules
 most games out before it replays the rest from the move stream. It plays the
 part of ChessBase's search booster (`.cbb`), in a layout of its own: a
 database's `.cbb` is never read, since it may be missing or stale, and the
-Mega Database, a 2CBH database, has none.
+chess database, a 2CBH database, has none.
 
 - **Built on demand**, by the first search by a fragment on the database,
   from the move stream of the index it searches: on a thread of its own at
@@ -996,7 +996,7 @@ The reader was checked against:
   annotations included, and the rules oracle (`examples/oracle.rs`, which
   replays the decoded moves in `cozy-chess`) finds no difference in their
   2,617,380 positions;
-- the first 4,971 records of a Mega Database 2026 converted to `.cbh` by
+- the first 4,971 records of a chess database 2026 converted to `.cbh` by
   ChessBase and stopped part way: its 4,964 game trees, among them 422 set-up
   positions and 157 null moves, equal the 2CBH Mega's first 4,964;
 - 245 databases that exist only in `.cbh` (40,635 games, 31,196 of them from
@@ -1333,7 +1333,7 @@ writer handles both formats alike.
   particular king square and uses the outermost rook on its wing.
 - **Nesting.** At most 1,024 variations may be open at once
   (`cbh::MAX_VARIATION_DEPTH`); a deeper tree is an error, raised before its
-  position is saved. The deepest nesting measured is 74 in the Mega Database
+  position is saved. The deepest nesting measured is 74 in the chess database
   2026 (three games reach 64 or more) and 63 in the classic databases above.
 
 # PGN files

@@ -40,7 +40,7 @@ use crate::sync::lock;
 /// Searches whose results are kept for paging.
 const KEPT_RESULTS: usize = 4;
 /// Searches kept as sets of records, for the explorer to narrow positions by
-/// (#268): a set takes a bit a record, 1.5 MB for the Mega Database.
+/// (#268): a set takes a bit a record, 1.5 MB for the chess database.
 const KEPT_SETS: usize = 4;
 /// Record numbers kept over all those results: 128 MiB.
 const KEPT_NUMBERS: usize = 32 << 20;

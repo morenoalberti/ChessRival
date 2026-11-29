@@ -8,7 +8,7 @@ use super::SearchError;
 use super::memory::{Cancel, Hold, Refused};
 
 /// A set of record numbers below a bound, one bit each: 1.5 MB for the 12
-/// million records of a Mega Database. Workers insert into it at once.
+/// million records of a chess database. Workers insert into it at once.
 pub struct Members {
     words: Vec<AtomicU64>,
     len: usize,

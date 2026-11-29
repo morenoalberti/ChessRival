@@ -235,7 +235,7 @@ dropped first and rebuilt when it is next needed; when it still does not fit,
 the request is answered `503 busy`. A structure larger than the whole budget
 is refused at once with `422 database_too_large`: a sort order needs 12 bytes
 per record while it is built and 4 bytes after, so the default budget sorts
-databases of up to about 89 million records. A Mega Database of 12 million
+databases of up to about 89 million records. A chess database of 12 million
 records needs about 330 MB with three sort orders and the suggestion counts.
 The position index's move stream is not in the budget: it is mapped
 read-only, and its pages are the operating system's file cache, which drops
@@ -360,7 +360,7 @@ adds, then those given with `--database`, each once:
   "databases": [
     {
       "id": "3f9c1a0d5e7b2468",
-      "name": "Mega Database 2026",
+      "name": "chess database 2026",
       "format": "2cbh",
       "state": "ready",
       "writable": false,
@@ -668,7 +668,7 @@ not be built. A FEN that is not a valid position is `400 bad_request` naming
 
 The first window of a position reached by more than twelve games within its
 first 20 plies replays the first plies of the games that can reach it. On the
-Mega Database a first window of 200 rows sorted by date took about 65 ms for
+chess database a first window of 200 rows sorted by date took about 65 ms for
 the start position (11,957,416 games) and 25-30 ms at plies 6 to 20, and a
 position beyond ply 20 about 4 ms. The first such list after the bridge opens
 the index also checks those first plies against their CRCs, once: some 8 ms
@@ -1213,7 +1213,7 @@ With `q` the answer also acknowledges the search (#268):
     deep one. The games of a position's structure are replayed on at most
     half the search workers: each game counts once, at the first ply its main
     line reaches the position, with the move it played from there. Fewer than
-    1 in 100 of the Mega Database's positions share their structure with more
+    1 in 100 of the chess database's positions share their structure with more
     than 4,096 games, and the most crowded structure, bare kings, with 38,367.
 
   The answer for a position is the tree's, and the games of its structure
@@ -1286,7 +1286,7 @@ With `q` the answer also acknowledges the search (#268):
 
   A build reads header and move records, a few megabytes at a time, never
   annotations, and needs no temporary space. It needs free space of about 400
-  bytes a record, and 256 MiB beside them (about 5 GB for the Mega Database),
+  bytes a record, and 256 MiB beside them (about 5 GB for the chess database),
   on the disk of the index folder, counting the database's former index
   files, which it deletes first. With less, a request is answered
   `503 index_unavailable` saying so, and the build of a database in use waits
@@ -1306,7 +1306,7 @@ With `q` the answer also acknowledges the search (#268):
   search worker taken for as long as it waited for one: such a build is tried
   again unasked within a minute.
 - **Changes.** The index belongs to the database's generation, and a change to
-  the database rebuilds its index, about half a minute for the Mega Database
+  the database rebuilds its index, about half a minute for the chess database
   on a quiet machine: at the next request for its positions, or, for a
   database in use, once it has not changed for a minute (see **Building**).
   Until the new index is ready the answer is `409` with `state: "indexing"`:
@@ -1335,7 +1335,7 @@ With `q` the answer also acknowledges the search (#268):
   of a position's games reads every game's first plies, 4,096 games at a
   time with a CRC checked the first time a list reads them, and what it
   finds there must be as many games as the index counts, else both files are
-  built again. For the Mega Database, the stream is some 2 GB, and its
+  built again. For the chess database, the stream is some 2 GB, and its
   index about as much, 0.85 GB of it the deep section. The stream is mapped
   read-only: the operating system keeps as much of it in memory as it can
   spare, outside the search memory.

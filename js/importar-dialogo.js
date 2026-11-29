@@ -153,8 +153,8 @@ export function abrirImportar(jugador) {
       b.disabled = ocupado || megaBuscando;
       $('[data-mega-reintentar]').hidden = !megaError || !e.base;
       $('[data-mega-reintentar]').disabled = ocupado || megaBuscando;
-      if (e.base) t.textContent = `${e.base.nombre} · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas. Se buscan por nombre y ELO; ${e.base.formato === '2cbh' ? 'la primera búsqueda puede tardar más.' : 'tarda unos segundos.'}`;
-      else if (e.pendiente) t.textContent = `${e.nombre || 'La base de datos'} está elegida, pero el navegador pide confirmar el acceso a sus archivos.`;
+      if (e.base) t.textContent = `Base de datos · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas. Se buscan por nombre y ELO; ${e.base.formato === '2cbh' ? 'la primera búsqueda puede tardar más.' : 'tarda unos segundos.'}`;
+      else if (e.pendiente) t.textContent = 'La base de datos está elegida, pero el navegador pide confirmar el acceso a sus archivos.';
       else if (e.error) t.textContent = `No disponible: ${e.error}`;
       else t.textContent = 'Todavía no has elegido tu base de datos. Hazlo con el botón «Elegir» del aviso de la base de datos en la pantalla principal.';
       const recuento = $('[data-mega-recuento]');

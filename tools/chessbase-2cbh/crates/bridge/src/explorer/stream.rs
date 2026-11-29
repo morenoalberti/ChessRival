@@ -465,7 +465,7 @@ impl Evict for KeptStarts {
 /// while the stream is open finds them (#142): the games from the standard
 /// start, and those from a set-up one. Every game from the standard start
 /// reaches it at its first ply, so that a scan for it reads nothing more of
-/// them, and replays the set-up ones alone: 3 MB for the Mega Database,
+/// them, and replays the set-up ones alone: 3 MB for the chess database,
 /// whose slots are 768 MB.
 pub(super) struct Starts {
     pub standard: Members,

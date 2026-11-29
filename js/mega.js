@@ -102,7 +102,7 @@ export async function restaurar() {
   if (local) { await abrirLocal(local); return; }
   const remota = await infoRemota();
   if (remota) {
-    estado.base = { nombre: remota.nombre || 'MegaDatabase', totalPartidas: remota.totalPartidas || 0, formato: 'cloudflare' };
+    estado.base = { nombre: remota.nombre || 'Base de datos', totalPartidas: remota.totalPartidas || 0, formato: 'cloudflare' };
     estado.nombre = estado.base.nombre; estado.formato = 'cloudflare'; estado.remota = true;
     estado.error = null; estado.pendiente = false;
     await guardarAjuste('mega_nombre', estado.nombre);
@@ -138,7 +138,7 @@ export async function elegir() {
     }
     // el servidor no tiene interfaz gráfica: se usa el selector del navegador
   }
-  const r = await elegirCarpetaDe({ id: 'megadatabase', principal: 'cbh', extensiones: ['cbh', 'cbg', 'cbp', 'cbt'], nombre: 'la base de datos' });
+  const r = await elegirCarpetaDe({ id: 'base-partidas', principal: 'cbh', extensiones: ['cbh', 'cbg', 'cbp', 'cbt'], nombre: 'la base de datos' });
   if (!r) return undefined;
   if (r.error) return r.error;
   const completos = [r.archivos.cbh, r.archivos.cbg, r.archivos.cbp, r.archivos.cbt];
@@ -217,7 +217,7 @@ export async function importarEncontradas(jugador, encontradas) {
   const clave = claveJugador(jugador);
   if (!encontradas || encontradas.jugadorClave !== clave) throw new Error('La búsqueda no corresponde a este jugador.');
   const items = encontradas.partidas.map(({ partida, color }) => ({ partida, color, ...clasificarApertura(partida), ritmo: detectarRitmo(partida) }));
-  const g = await guardarPartidas(clave, items, 'MegaDatabase');
+  const g = await guardarPartidas(clave, items, 'Base de datos');
   await guardarAjuste(`mega_buscado:${clave}`, new Date().toISOString());
   await refrescarTarjetasDe(clave);
   return { candidatas: encontradas.candidatas, nuevas: g.nuevas, yaEstaban: g.repetidas + g.enLote, noLegibles: encontradas.noLegibles };

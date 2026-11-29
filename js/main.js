@@ -737,10 +737,10 @@ function pintarMega() {
   const t = el.megaText, e = mega.estado;
   mostrarAviso('megaBanner', e, e.base);
   if (e.base) {
-    t.className = 'banner-texto recortar'; t.textContent = `${e.base.nombre} · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas`; t.title = e.base.nombre;
+    t.className = 'banner-texto recortar'; t.textContent = `Base de datos · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas`; t.title = 'Base de datos de partidas';
     el.megaBtn.innerHTML = contenidoBoton('cambiar', 'Cambiar'); el.megaBtn.title = 'Cambiar o cargar base de datos';
   } else if (e.pendiente) {
-    t.className = 'banner-texto recortar azul'; t.textContent = `${e.nombre || 'Base de datos'} · pulsa «Permitir» para abrirla`; t.title = 'El navegador pide confirmar el acceso a los archivos de la base cada vez que abres la página.';
+    t.className = 'banner-texto recortar azul'; t.textContent = 'Base de datos · pulsa «Permitir» para abrirla'; t.title = 'El navegador pide confirmar el acceso a los archivos de la base cada vez que abres la página.';
     el.megaBtn.innerHTML = contenidoBoton('visto', 'Permitir'); el.megaBtn.title = '';
   } else if (e.error) {
     t.className = 'banner-texto recortar error'; t.textContent = 'Base de datos no disponible'; t.title = e.error;

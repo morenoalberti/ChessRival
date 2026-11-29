@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn stems() {
-        assert_eq!(stem(r"C:\Bases\Mega Database 2026.2cbh"), "Mega Database 2026");
+        assert_eq!(stem(r"C:\Bases\chess database 2026.2cbh"), "chess database 2026");
         assert_eq!(stem("/tmp/x/Old.cbh"), "Old");
         assert_eq!(stem("noext"), "noext");
     }

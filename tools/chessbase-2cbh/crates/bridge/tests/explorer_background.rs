@@ -544,7 +544,7 @@ fn a_background_build_waits_on_battery() {
 
 /// The files of a database written a while ago, and so quiet from the start:
 /// the keeper builds it at its first look, as a bridge that starts builds
-/// the Mega Database, which the quiet period would otherwise hold back.
+/// the chess database, which the quiet period would otherwise hold back.
 #[test]
 fn a_database_unchanged_for_the_quiet_period_is_built_at_the_first_look() {
     let db = copies("background-old", 10);

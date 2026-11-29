@@ -24,7 +24,7 @@ use crate::sync::{lock, unpoisoned};
 /// Ids of a type read in one worker's go.
 const IDS_PER_WORKER_MIN: usize = 4096;
 /// The buffer a name worker reads many entity records into at once: a
-/// mebibyte, about 250 players of a Mega Database, and one read instead of
+/// mebibyte, about 250 players of a chess database, and one read instead of
 /// 250 (#83).
 const NAME_READ: usize = 1 << 20;
 /// Each name worker's workspace, reserved in the budget before the worker

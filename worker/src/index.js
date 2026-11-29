@@ -135,7 +135,7 @@ async function estadoMegaRemota(request, env) {
   const obj = await objetoR2(env, 'manifest.json');
   if (!obj) return { disponible: false };
   const m = await obj.json();
-  return { disponible: true, configurada: true, formato: 'cloudflare', nombre: m.mega?.origen ?? 'MegaDatabase', totalPartidas: m.mega?.partidas ?? 0, totalJugadores: m.mega?.jugadores ?? 0 };
+  return { disponible: true, configurada: true, formato: 'cloudflare', nombre: 'Base de datos', totalPartidas: m.mega?.partidas ?? 0, totalJugadores: m.mega?.jugadores ?? 0 };
 }
 
 async function buscarMegaRemota(request, env, { nombre, fide, elo }) {

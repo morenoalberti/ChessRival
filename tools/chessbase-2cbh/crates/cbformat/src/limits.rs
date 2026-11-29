@@ -12,7 +12,7 @@ pub struct Limits {
     /// The largest move or annotation record read for a game, in bytes: a
     /// 2CBH record's content or spare area, a classic record whole, a PGN
     /// file's game text. A larger one is refused before it is read. The
-    /// largest record of any kind in a Mega Database is about 1.2 MB, a
+    /// largest record of any kind in a chess database is about 1.2 MB, a
     /// guiding text; a record near the 2CBH reader's own 64 MiB limit would
     /// take gigabytes to render.
     pub game_bytes: usize,

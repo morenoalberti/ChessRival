@@ -65,7 +65,7 @@ const ANNOTATED_SCAN: u32 = 50_000;
 /// Lookups along the most played line.
 const LOOKUPS: usize = 30;
 /// The plies of the most played line whose games are listed (#148), and
-/// what their first window takes at most on the Mega Database.
+/// what their first window takes at most on the chess database.
 const LIST_LINE_PLIES: [usize; 4] = [0, 6, 12, 20];
 const LIST_LINE_TARGET_MS: u32 = 150;
 /// The plies of games sampled across the database whose games are listed,

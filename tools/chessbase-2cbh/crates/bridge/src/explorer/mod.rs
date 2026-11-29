@@ -60,7 +60,7 @@ const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(60);
 /// The free space a build needs on the disk of the index folder, beside the
 /// files of the database's former index, which it deletes first: 400 bytes a
 /// record for the index and the move stream it writes, which take about 330,
-/// and 256 MiB more (#149). About 5 GB for the Mega Database.
+/// and 256 MiB more (#149). About 5 GB for the chess database.
 pub fn space_needed(records: u32) -> u64 {
     400 * u64::from(records) + (256 << 20)
 }
@@ -1358,7 +1358,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("bridge-explorer-sweep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let missing = PathBuf::from("/no/such/folder/Mega Database.2cbh");
+        let missing = PathBuf::from("/no/such/folder/chess database.2cbh");
         let catalog = Catalog::new([missing.clone()]);
         catalog.explorer.set_dir(dir.clone());
         let listed = crate::catalog::id_of(&missing);

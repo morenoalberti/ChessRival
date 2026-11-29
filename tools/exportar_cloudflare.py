@@ -192,7 +192,7 @@ def write_mega(source, root):
     for f in data_files:
         f.close()
     db.close()
-    return {"jugadores": len(players), "partidas": int(info.get("guardadas", 0)), "origen": info.get("origen", "Mega Database"), "segundos": round(time.time()-started, 1)}
+    return {"jugadores": len(players), "partidas": int(info.get("guardadas", 0)), "origen": info.get("origen", "Base de datos"), "segundos": round(time.time()-started, 1)}
 
 
 def book_shard(signature):

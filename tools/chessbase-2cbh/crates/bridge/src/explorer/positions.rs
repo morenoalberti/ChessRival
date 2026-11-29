@@ -237,7 +237,7 @@ fn reaches(stream: &Stream, number: u32, slot: &Slot<'_>, key: u64, home: u16) -
 /// position as [`reaches`] finds.
 fn set_up_reaches(stream: &Stream, number: u32, key: u64, home: u16) -> Result<bool, Bad> {
     // A set-up game's start is in its tail: its record is read whole, and
-    // checked against its CRC. The Mega Database has a few thousand.
+    // checked against its CRC. The chess database has a few thousand.
     let record = stream.record(number)?;
     let line = match record.start()? {
         Some(start) => Keys::of(&start).ok_or(Bad::Corrupt("stream start"))?,

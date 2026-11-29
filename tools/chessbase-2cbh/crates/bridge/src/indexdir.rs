@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 /// How long a database's files stay in an index folder after it left the
 /// list (#60): a list that loses a database for a moment, as while ChessBase
-/// rewrites its list, must not cost a rebuild: for the Mega Database, half a
+/// rewrites its list, must not cost a rebuild: for the chess database, half a
 /// minute of half the search workers.
 pub const SWEEP_GRACE: Duration = Duration::from_secs(10 * 60);
 
