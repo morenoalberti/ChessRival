@@ -1,4 +1,4 @@
-// Lector de libros de aperturas CTG de ChessBase (Power Book y los libros de Fritz): Services/ChessBase/LibroCtg.cs.
+// Lector de libros de aperturas CTG (Power Book y los libros de Fritz).
 // Un libro son tres archivos con el mismo nombre: .ctg (las posiciones), .ctb (los límites del índice) y .cto (el índice).
 // El formato y el cálculo de las claves son los del lector de código abierto «chess-opening-book-reader» (el mismo que usa ChessVision).
 import { Chess } from './vendor/chess.js';
@@ -215,8 +215,18 @@ export class LibroCtg {
   }
 
   async _basica(fen) {
+    const registro = await this._registro(firmaDe(fen));
+    if (!registro) return null;
+    // El libro guarda las posiciones con las blancas al turno: con las negras al turno los colores vienen cambiados.
     const mueveNegras = fen.split(' ')[1] === 'b';
-    const firma = firmaDe(fen);
+    const { codigos, total, ganadas, perdidas, tablas } = registro;
+    const blancas = mueveNegras ? perdidas : ganadas, negras = mueveNegras ? ganadas : perdidas;
+    const jugadas = codigos.map(([codigo, anotacion]) => decodificarJugada(fen, codigo, anotacion)).filter(Boolean);
+    return { totalPartidas: total, victoriasBlancas: blancas, tablas, victoriasNegras: negras, jugadas };
+  }
+
+  /** Lo guardado de una posición: { codigos: [[jugada, anotación]], total, ganadas, perdidas, tablas } (desde el bando que mueve), o null. */
+  async _registro(firma) {
     const pagina = await this._paginaDe(hashDeFirma(firma));
     if (pagina === null) return null;
 
@@ -246,12 +256,7 @@ export class LibroCtg {
       cursor += 4 + 3 + 4 + 3 + 4;   // otras estadísticas
       cursor += 3;                   // recomendación, reservado y comentario
 
-      if (coincide) {
-        // El libro guarda las posiciones con las blancas al turno: con las negras al turno los colores vienen cambiados.
-        const blancas = mueveNegras ? victoriasB : victoriasA, negras = mueveNegras ? victoriasA : victoriasB;
-        const jugadas = codigos.map(([codigo, anotacion]) => decodificarJugada(fen, codigo, anotacion)).filter(Boolean);
-        return { totalPartidas: total, victoriasBlancas: blancas, tablas, victoriasNegras: negras, jugadas };
-      }
+      if (coincide) return { codigos, total, ganadas: victoriasA, perdidas: victoriasB, tablas };
       inicio = cursor;
     }
     return null;
@@ -272,5 +277,18 @@ export class LibroCtg {
       if (mascara > 0xFFFFFFFFn) break;
     }
     return null;
+  }
+}
+
+/** El mismo libro convertido a SQLite (tools/libro_a_sqlite.py): cada posición se pide por su firma en lugar de buscarla en las páginas. */
+export class LibroSqlite extends LibroCtg {
+  /** @param {(firma: string) => Promise<?{jugadas: string, partidas, ganadas, perdidas, tablas}>} pedir la firma y las jugadas van en hexadecimal. */
+  constructor(pedir) { super(null, null, 0, 0); this.pedir = pedir; }
+
+  async _registro(firma) {
+    const r = await this.pedir(Array.from(firma, b => b.toString(16).padStart(2, '0')).join(''));
+    if (!r) return null;
+    const codigos = (r.jugadas.match(/.{4}/g) ?? []).map(p => [parseInt(p.slice(0, 2), 16), parseInt(p.slice(2), 16)]);
+    return { codigos, total: r.partidas, ganadas: r.ganadas, perdidas: r.perdidas, tablas: r.tablas };
   }
 }

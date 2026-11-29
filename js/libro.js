@@ -1,15 +1,16 @@
-// El libro de aperturas del usuario (Services/LibroService.cs): el Power Book de ChessBase o cualquier libro CTG. El programa no lo trae: lo elige el
-// usuario, igual que la MegaDatabase, y hay dos formas de leerlo:
+// El libro de aperturas del usuario (Services/LibroService.cs): el Power Book o cualquier libro CTG. El programa no lo trae: lo elige el
+// usuario, igual que la base de datos, y hay dos formas de leerlo:
 //  · Con el servidor local (servidor.py): abre el cuadro «Elegir archivo .ctg» de Windows y entrega los tres archivos del libro por trozos.
 //  · Sin él (la web publicada): el selector de carpetas del navegador; los permisos se guardan y el navegador los pide confirmar.
 import { leerAjuste, guardarAjuste } from './db.js';
-import { LibroCtg, ErrorLibro } from './libro-ctg.js';
+import { LibroCtg, LibroSqlite, ErrorLibro } from './libro-ctg.js';
 import { elegirCarpetaDe } from './elegir-archivos.js';
+import { PROXY_URL } from './config.js';
 
 const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /** El estado que enseña el aviso: libro abierto, error o permiso pendiente. */
-export const estado = { libro: null, error: null, pendiente: false, nombre: '', local: false };
+export const estado = { libro: null, error: null, pendiente: false, nombre: '', local: false, remoto: false };
 
 let handles = null;
 export const conectado = () => !!estado.libro;
@@ -43,11 +44,31 @@ async function infoLocal() {
   try { const i = await llamarLocal('/local/libro'); return i?.disponible ? i : null; } catch { return null; }
 }
 
+async function infoRemota() {
+  try {
+    const r = await fetch(`${PROXY_URL}/api/libro/estado`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const i = await r.json();
+    return i?.disponible ? i : null;
+  } catch { return null; }
+}
+
 // ---------- Abrir ----------
 
-async function abrir(archivos, nombre) {
+/** El libro convertido a SQLite: lo consulta el servidor local, posición a posición. */
+const libroSqlite = (remoto = false) => new LibroSqlite(async (firma) => {
+  if (!remoto) return (await llamarLocal('/local/libro/posicion', { firma })).posicion;
+  const url = new URL(`${PROXY_URL}/api/libro/posicion`);
+  url.searchParams.set('firma', firma);
+  const r = await fetch(url);
+  const datos = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(datos?.error || `El servidor respondió con el error ${r.status}.`);
+  return datos?.posicion ?? null;
+});
+
+async function abrir(archivos, nombre, crear = () => LibroCtg.abrir(archivos)) {
   try {
-    const libro = await LibroCtg.abrir(archivos);
+    const libro = await crear();
     // Una prueba rápida: la posición inicial debe estar en cualquier libro.
     if (!await libro.consultar(FEN_INICIAL)) throw new ErrorLibro('Este libro no tiene la posición inicial: no parece un libro de aperturas.');
     estado.libro = libro; estado.error = null; estado.pendiente = false; estado.nombre = nombre;
@@ -61,7 +82,8 @@ async function abrir(archivos, nombre) {
 async function abrirLocal(info) {
   if (!info.configurado) { estado.libro = null; estado.error = null; estado.pendiente = false; return; }
   if (info.error) { estado.libro = null; estado.error = info.error; estado.pendiente = false; return; }
-  await abrir(handlesLocales(info), info.nombre);
+  if (info.formato === 'sqlite') await abrir(null, info.nombre, libroSqlite);
+  else await abrir(handlesLocales(info), info.nombre);
 }
 
 async function permiso(h, pedir) {
@@ -76,6 +98,13 @@ export async function restaurar() {
   const local = await infoLocal();
   estado.local = !!local;
   if (local) { await abrirLocal(local); return; }
+  const remota = await infoRemota();
+  if (remota?.configurado) {
+    await abrir(null, remota.nombre || 'PowerBook 2025', () => libroSqlite(true));
+    estado.remoto = !!estado.libro;
+    return;
+  }
+  estado.remoto = false;
   try { handles = await leerAjuste('libro_handles', null); } catch { handles = null; }
   estado.nombre = (await leerAjuste('libro_nombre', '')) ?? '';
   if (!handles?.ctg) { estado.libro = null; estado.error = null; estado.pendiente = false; return; }

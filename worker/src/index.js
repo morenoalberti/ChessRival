@@ -34,6 +34,159 @@ function cabecerasCors(request, env) {
 const json = (datos, cors, { status = 200, ...cabeceras } = {}) =>
   new Response(JSON.stringify(datos), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors, ...cabeceras } });
 
+// ---------- Bases compactas en R2 ----------
+
+const HEX = (bytes) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+const numero64 = (view, offset) => Number(view.getBigUint64(offset, false));
+
+async function objetoR2(env, clave, rango) {
+  if (!env.CHESSRIVAL_BASES) throw new ErrorUsuario('La base de datos remota todavía no está configurada.', 503);
+  const obj = await env.CHESSRIVAL_BASES.get(clave, rango ? { range: rango } : undefined);
+  return obj;
+}
+
+async function indiceCacheado(request, env, clave) {
+  const key = new Request(new URL(`/__r2-cache/${clave}`, request.url));
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  if (hit) return hit.arrayBuffer();
+  const obj = await objetoR2(env, clave);
+  if (!obj) return null;
+  const response = new Response(obj.body, { headers: { 'Cache-Control': 'public, max-age=86400' } });
+  await cache.put(key, response.clone());
+  return response.arrayBuffer();
+}
+
+function lowerBoundFixed(bytes, stride, compareAt) {
+  const view = new DataView(bytes);
+  let lo = 0, hi = Math.floor(bytes.byteLength / stride);
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (compareAt(view, mid * stride) < 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return { view, index: lo, count: Math.floor(bytes.byteLength / stride) };
+}
+
+function compararBytes(a, b) {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+}
+
+async function jugadorPorId(request, env, id) {
+  const shard = (id % 256).toString(16).padStart(3, '0');
+  const index = await indiceCacheado(request, env, `mega/index/${shard}.bin`);
+  if (!index) return null;
+  const { view, index: at, count } = lowerBoundFixed(new Uint8Array(index), 20, (v, off) => {
+    const found = numero64(v, off);
+    return found < id ? -1 : found > id ? 1 : 0;
+  });
+  if (at >= count || numero64(view, at * 20) !== id) return null;
+  const off = at * 20, offset = numero64(view, off + 8), length = view.getUint32(off + 16, false);
+  const packed = await objetoR2(env, `mega/data/${shard}.bin`, { offset, length });
+  if (!packed) return null;
+  const plain = await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).json();
+  return plain;
+}
+
+async function idsPorFide(request, env, fide) {
+  const value = Number(fide);
+  if (!Number.isSafeInteger(value) || value <= 0) return [];
+  const shard = (value % 256).toString(16).padStart(3, '0');
+  const index = await indiceCacheado(request, env, `mega/fide/${shard}.bin`);
+  if (!index) return [];
+  const { view, index: at, count } = lowerBoundFixed(new Uint8Array(index), 16, (v, off) => {
+    const found = numero64(v, off);
+    return found < value ? -1 : found > value ? 1 : 0;
+  });
+  const ids = [];
+  for (let i = at; i < count && numero64(view, i * 16) === value; i++) ids.push(numero64(view, i * 16 + 8));
+  return ids;
+}
+
+async function idPorNombre(request, env, name) {
+  const words = [...new Set(String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^\p{L}]+/gu, ' ').trim().split(/\s+/).filter(Boolean)
+    .map(w => ['ij', 'iy', 'ii', 'yi', 'yj', 'yy'].reduce((s, pair) => s.replaceAll(pair, 'i'), w).replaceAll('y', 'i')))];
+  if (!words.length) return [];
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(words.sort().join(' '))));
+  const shard = digest[0].toString(16).padStart(2, '0');
+  const index = await indiceCacheado(request, env, `mega/name/${shard}.bin`);
+  if (!index) return [];
+  const target = digest;
+  const { view, index: at, count } = lowerBoundFixed(new Uint8Array(index), 40, (v, off) => {
+    const found = new Uint8Array(v.buffer, v.byteOffset + off, 32);
+    return compararBytes(found, target);
+  });
+  const ids = [];
+  for (let i = at; i < count; i++) {
+    const off = i * 40, found = new Uint8Array(view.buffer, view.byteOffset + off, 32);
+    if (compararBytes(found, target)) break;
+    ids.push(numero64(view, off + 32));
+  }
+  return ids;
+}
+
+async function estadoMegaRemota(request, env) {
+  const obj = await objetoR2(env, 'manifest.json');
+  if (!obj) return { disponible: false };
+  const m = await obj.json();
+  return { disponible: true, configurada: true, formato: 'cloudflare', nombre: m.mega?.origen ?? 'MegaDatabase', totalPartidas: m.mega?.partidas ?? 0, totalJugadores: m.mega?.jugadores ?? 0 };
+}
+
+async function buscarMegaRemota(request, env, { nombre, fide, elo }) {
+  let ids = await idsPorFide(request, env, fide);
+  if (!ids.length) ids = await idPorNombre(request, env, nombre);
+  if (!ids.length) return { candidatas: 0, noLegibles: 0, partidas: [] };
+  const respuestas = [];
+  for (const id of ids.slice(0, 5)) {
+    const r = await jugadorPorId(request, env, id);
+    if (r) respuestas.push(r);
+  }
+  if (!respuestas.length) return { candidatas: 0, noLegibles: 0, partidas: [] };
+  const buscadoElo = Number(elo) || 0;
+  let elegido = respuestas[0];
+  if (ids.length > 1 && buscadoElo) {
+    elegido = respuestas.find(r => (r.partidas ?? []).some(g => {
+      const tag = g.color === 'B' ? 'WhiteElo' : 'BlackElo';
+      const n = Number(new RegExp(`\\[${tag} \\"(\\d+)\\"\\]`).exec(g.pgn)?.[1] ?? 0);
+      return !n || Math.abs(n - buscadoElo) <= 250;
+    })) ?? elegido;
+  }
+  return elegido;
+}
+
+function firmaLibro(hex) {
+  if (!/^(?:[0-9a-f]{2}){1,23}$/i.test(hex ?? '')) throw new ErrorUsuario('La clave de la posición no es válida.');
+  return Uint8Array.from(hex.match(/../g), b => parseInt(b, 16));
+}
+
+async function posicionLibro(request, env, hex) {
+  const signature = firmaLibro(hex);
+  if (signature.length < 2) return { posicion: null };
+  const shardNo = (signature[0] << 3) | (signature[1] >> 5);
+  const shard = shardNo.toString(16).padStart(3, '0');
+  const index = await indiceCacheado(request, env, `book/index/${shard}.bin`);
+  if (!index) return { posicion: null };
+  const bytes = new Uint8Array(index), stride = 30;
+  const { view, index: at, count } = lowerBoundFixed(bytes, stride, (v, off) => {
+    const len = v.getUint8(off);
+    const stored = new Uint8Array(v.buffer, v.byteOffset + off + 1, len);
+    return compararBytes(stored, signature);
+  });
+  if (at >= count) return { posicion: null };
+  const off = at * stride, len = view.getUint8(off), stored = new Uint8Array(view.buffer, view.byteOffset + off + 1, len);
+  if (compararBytes(stored, signature)) return { posicion: null };
+  const dataOffset = view.getUint32(off + 24, false), dataLength = view.getUint16(off + 28, false);
+  const obj = await objetoR2(env, `book/data/${shard}.bin`, { offset: dataOffset, length: dataLength });
+  if (!obj) return { posicion: null };
+  const value = new Uint8Array(await obj.arrayBuffer()), moveLength = value[0];
+  if (value.length !== 1 + moveLength + 16) return { posicion: null };
+  const v = new DataView(value.buffer, value.byteOffset + 1 + moveLength, 16);
+  return { posicion: { jugadas: HEX(value.slice(1, 1 + moveLength)), partidas: v.getUint32(0, false), ganadas: v.getUint32(4, false), perdidas: v.getUint32(8, false), tablas: v.getUint32(12, false) } };
+}
+
 /** Descarga una página y la decodifica con la codificación que declara. */
 /** La misma dirección con un parámetro nuevo: la FIDE guarda en caché, a veces, una respuesta vacía y la sirve una y otra vez para esa dirección exacta. */
 const REINTENTOS_FIDE = 1;
@@ -743,6 +896,17 @@ export default {
         case '/api/fide/ficha': return json(await fichaFide(p.get('id')), cors, { 'Cache-Control': 'public, max-age=3600' });
         case '/api/fide/estadisticas': return json(await estadisticasFide(p.get('id')), cors, { 'Cache-Control': 'public, max-age=3600' });
         case '/api/fide/historial': return json(await historialElo(p.get('id')), cors, { 'Cache-Control': 'public, max-age=3600' });
+        case '/api/mega/estado': return json(await estadoMegaRemota(request, env), cors, { 'Cache-Control': 'public, max-age=300' });
+        case '/api/mega/buscar': return json(await buscarMegaRemota(request, env, {
+          nombre: p.get('nombre') ?? '', fide: p.get('fide') ?? '', elo: p.get('elo') ?? '0'
+        }), cors, { 'Cache-Control': 'public, max-age=86400' });
+        case '/api/libro/estado': {
+          const obj = await objetoR2(env, 'manifest.json');
+          if (!obj) return json({ disponible: false }, cors, { 'Cache-Control': 'public, max-age=300' });
+          const m = await obj.json();
+          return json({ disponible: true, configurado: true, nombre: m.libro?.origen ?? 'PowerBook 2025', totalPosiciones: m.libro?.posiciones ?? 0 }, cors, { 'Cache-Control': 'public, max-age=300' });
+        }
+        case '/api/libro/posicion': return json(await posicionLibro(request, env, p.get('firma') ?? ''), cors, { 'Cache-Control': 'public, max-age=86400' });
         case '/api/ia/preguntar': return json(await preguntarIa(request), cors);
         case '/api/ia/modelos': return json(await modelosIa(p.get('proveedor'), request), cors);
         case '/api/fide/foto': return await fotoFide(p.get('id'), cors);

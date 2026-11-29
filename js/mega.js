@@ -1,4 +1,4 @@
-// La MegaDatabase de ChessBase del usuario (Services/MegaDatabaseService.cs): guarda qué base eligió, la abre al arrancar y busca las partidas
+// La base de datos de partidas del usuario: guarda qué base eligió, la abre al arrancar y busca las partidas
 // de un jugador. Hay dos formas de leerla:
 //  · Con el servidor local (servidor.py, el normal con iniciar.bat): el servidor abre el cuadro «Elegir archivo .cbh» de Windows, recuerda la ruta
 //    y entrega a la página los cuatro archivos de la base por trozos, sin ningún aviso del navegador (igual que la versión de escritorio).
@@ -10,11 +10,12 @@ import { claveJugador, guardarPartidas, refrescarTarjetasDe } from './db-partida
 import { cargarLibroAperturas, clasificarApertura } from './aperturas.js';
 import { detectarRitmo, leerPgn } from './pgn.js';
 import { elegirCarpetaDe } from './elegir-archivos.js';
+import { PROXY_URL } from './config.js';
 
 export const MAX_POR_JUGADOR = 300;          // las más recientes
 
 /** El estado que enseña el aviso: base abierta, error o permiso pendiente (el navegador pide confirmar al volver a abrir los archivos). */
-export const estado = { base: null, error: null, pendiente: false, nombre: '', local: false, formato: '' };
+export const estado = { base: null, error: null, pendiente: false, nombre: '', local: false, remota: false, formato: '' };
 
 let handles = null;
 let cola = Promise.resolve();                  // un solo recorrido de la base a la vez
@@ -50,9 +51,18 @@ function handlesLocales(info) {
 /** Las bases que busca el propio servidor local (el .2cbh y la convertida a SQLite): la página recibe las partidas ya en PGN. */
 const leidaPorServidor = (formato) => formato === '2cbh' || formato === 'sqlite';
 
-/** ¿Hay servidor local con soporte para la MegaDatabase? Devuelve su estado, o null (web publicada). */
+/** ¿Hay servidor local con soporte para la base de datos? Devuelve su estado, o null (web publicada). */
 async function infoLocal() {
   try { const i = await llamarLocal('/local/mega'); return i?.disponible ? i : null; } catch { return null; }
+}
+
+async function infoRemota() {
+  try {
+    const r = await fetch(`${PROXY_URL}/api/mega/estado`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const i = await r.json();
+    return i?.disponible ? i : null;
+  } catch { return null; }
 }
 
 async function abrirLocal(info) {
@@ -90,6 +100,15 @@ export async function restaurar() {
   const local = await infoLocal();
   estado.local = !!local;
   if (local) { await abrirLocal(local); return; }
+  const remota = await infoRemota();
+  if (remota) {
+    estado.base = { nombre: remota.nombre || 'MegaDatabase', totalPartidas: remota.totalPartidas || 0, formato: 'cloudflare' };
+    estado.nombre = estado.base.nombre; estado.formato = 'cloudflare'; estado.remota = true;
+    estado.error = null; estado.pendiente = false;
+    await guardarAjuste('mega_nombre', estado.nombre);
+    return;
+  }
+  estado.remota = false;
   try { handles = await leerAjuste('mega_handles', null); } catch { handles = null; }
   estado.nombre = (await leerAjuste('mega_nombre', '')) ?? '';
   if (!handles?.length) { estado.base = null; estado.error = null; estado.pendiente = false; estado.formato = ''; return; }
@@ -119,7 +138,7 @@ export async function elegir() {
     }
     // el servidor no tiene interfaz gráfica: se usa el selector del navegador
   }
-  const r = await elegirCarpetaDe({ id: 'megadatabase', principal: 'cbh', extensiones: ['cbh', 'cbg', 'cbp', 'cbt'], nombre: 'la MegaDatabase' });
+  const r = await elegirCarpetaDe({ id: 'megadatabase', principal: 'cbh', extensiones: ['cbh', 'cbg', 'cbp', 'cbt'], nombre: 'la base de datos' });
   if (!r) return undefined;
   if (r.error) return r.error;
   const completos = [r.archivos.cbh, r.archivos.cbg, r.archivos.cbp, r.archivos.cbt];
@@ -143,9 +162,31 @@ export function contar(jugador, progreso, señal) {
 export function buscar(jugador, progreso, señal) {
   const base = estado.base;
   if (!base) return Promise.resolve(null);
+  if (base.formato === 'cloudflare') return enCola(async () => {
+    if (señal?.aborted) throw new DOMException('Búsqueda cancelada', 'AbortError');
+    progreso('Buscando partidas en la base de datos…');
+    await cargarLibroAperturas();
+    const url = new URL(`${PROXY_URL}/api/mega/buscar`);
+    url.searchParams.set('nombre', jugador.name || '');
+    url.searchParams.set('elo', jugador.rating || 0);
+    url.searchParams.set('fide', jugador.fideId || '');
+    const response = await fetch(url, { signal: señal });
+    const r = await response.json().catch(() => null);
+    if (!response.ok) throw new ErrorBase(r?.error || `El servidor respondió con el error ${response.status}.`);
+    const partidas = [];
+    let noLegibles = r?.noLegibles || 0;
+    for (const encontrada of r?.partidas || []) {
+      if (señal?.aborted) throw new DOMException('Búsqueda cancelada', 'AbortError');
+      const partida = leerPgn(encontrada.pgn || '')[0];
+      if (!partida) { noLegibles++; continue; }
+      partidas.push({ partida, color: encontrada.color });
+    }
+    progreso(`Partidas preparadas: ${partidas.length.toLocaleString()}`);
+    return { partidas, candidatas: r?.candidatas || 0, noLegibles, jugadorClave: claveJugador(jugador) };
+  });
   if (leidaPorServidor(base.formato)) return enCola(async () => {
     if (señal?.aborted) throw new DOMException('Búsqueda cancelada', 'AbortError');
-    progreso(base.formato === '2cbh' ? 'Buscando partidas en la MegaBase 2027…' : 'Buscando partidas en la MegaDatabase…');
+    progreso(base.formato === '2cbh' ? 'Buscando partidas en la base de datos…' : 'Buscando partidas en la base de datos…');
     await cargarLibroAperturas();
     const r = await llamarLocal('/local/mega/buscar', { nombre: jugador.name, elo: jugador.rating, fide: jugador.fideId }, señal);
     if (r.error) throw new ErrorBase(r.error);
@@ -171,7 +212,7 @@ export function buscar(jugador, progreso, señal) {
   });
 }
 
-/** Guarda una búsqueda ya preparada sin volver a recorrer los archivos de ChessBase. */
+/** Guarda una búsqueda ya preparada sin volver a recorrer los archivos de la base. */
 export async function importarEncontradas(jugador, encontradas) {
   const clave = claveJugador(jugador);
   if (!encontradas || encontradas.jugadorClave !== clave) throw new Error('La búsqueda no corresponde a este jugador.');

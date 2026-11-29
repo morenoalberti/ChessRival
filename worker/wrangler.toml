@@ -11,3 +11,7 @@ preview_urls = false    # sin direcciones de vista previa extra
 # Orígenes que pueden usar el servidor, separados por comas. «*» = cualquiera (solo para desarrollo).
 # Al publicar se sustituye con --var (ver «npm run deploy»): solo chessrival.net y www.chessrival.net.
 ORIGENES_PERMITIDOS = "*"
+
+[[r2_buckets]]
+binding = "CHESSRIVAL_BASES"
+bucket_name = "chessrival-bases"
