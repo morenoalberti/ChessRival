@@ -26,7 +26,7 @@ function cabecerasCors(request, env) {
   return {
     'Access-Control-Allow-Origin': permitidos.includes('*') ? '*' : ok ? origen : permitidos[0] ?? '',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Clave-Ia',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Clave-Ia, X-TWIC-Key',
     'Vary': 'Origin'
   };
 }
@@ -138,24 +138,55 @@ async function estadoMegaRemota(request, env) {
   return { disponible: true, configurada: true, formato: 'cloudflare', nombre: 'Base de datos', totalPartidas: m.mega?.partidas ?? 0, totalJugadores: m.mega?.jugadores ?? 0 };
 }
 
+async function buscarTwicRemota(env, fide) {
+  const id = String(fide ?? '').trim();
+  if (!/^\d{3,}$/.test(id)) return [];
+  const shard = (Number(id) % 256).toString(16).padStart(3, '0');
+  const object = await objetoR2(env, `twic/fide/${shard}.json.gz`);
+  if (!object) return [];
+  try {
+    const data = await new Response(object.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    return data.players?.[id] ?? [];
+  } catch {
+    throw new ErrorUsuario('No se pudo leer la actualización TWIC de la base.', 503);
+  }
+}
+
 async function buscarMegaRemota(request, env, { nombre, fide, elo }) {
+  const twicActivo = env.TWIC_ENABLED === 'true';
+  if (twicActivo && (!env.TWIC_ACCESS_KEY || request.headers.get('X-TWIC-Key') !== env.TWIC_ACCESS_KEY)) {
+    throw new ErrorUsuario('Introduce la clave privada para consultar las partidas TWIC.', 401);
+  }
   let ids = await idsPorFide(request, env, fide);
   if (!ids.length) ids = await idPorNombre(request, env, nombre);
-  if (!ids.length) return { candidatas: 0, noLegibles: 0, partidas: [] };
   const respuestas = [];
   for (const id of ids.slice(0, 5)) {
     const r = await jugadorPorId(request, env, id);
     if (r) respuestas.push(r);
   }
-  if (!respuestas.length) return { candidatas: 0, noLegibles: 0, partidas: [] };
   const buscadoElo = Number(elo) || 0;
-  let elegido = respuestas[0];
+  let elegido = respuestas[0] ?? { candidatas: 0, noLegibles: 0, partidas: [] };
   if (ids.length > 1 && buscadoElo) {
     elegido = respuestas.find(r => (r.partidas ?? []).some(g => {
       const tag = g.color === 'B' ? 'WhiteElo' : 'BlackElo';
       const n = Number(new RegExp(`\\[${tag} \\"(\\d+)\\"\\]`).exec(g.pgn)?.[1] ?? 0);
       return !n || Math.abs(n - buscadoElo) <= 250;
     })) ?? elegido;
+  }
+  if (twicActivo) {
+    const twic = await buscarTwicRemota(env, fide);
+    if (twic.length) {
+      const existentes = new Set((elegido.partidas ?? []).map(g => g.pgn));
+      const nuevas = twic.filter(g => g.pgn && !existentes.has(g.pgn));
+      const partidas = [...(elegido.partidas ?? []), ...nuevas];
+      partidas.sort((a, b) => {
+        const da = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(a.pgn)?.[1] ?? '';
+        const db = /\[Date "(\d{4}\.\d{2}\.\d{2})"\]/.exec(b.pgn)?.[1] ?? '';
+        return db.localeCompare(da);
+      });
+      elegido = { ...elegido, candidatas: (elegido.candidatas ?? 0) + nuevas.length,
+        partidas: partidas.slice(0, 300) };
+    }
   }
   return elegido;
 }
