@@ -241,6 +241,9 @@
 .tarjeta-degradado > .tarjeta-titulo-fila { margin: 0; padding: 7px 12px; background: var(--c); color: #fff; border-radius: 10px 10px 0 0; font-size: 13px; }
 .tarjeta-degradado > .tarjeta-titulo-fila + * { margin-top: 10px; }
 .tarjeta-degradado > :not(.tarjeta-titulo-fila) { margin-left: 12px; margin-right: 12px; }
+@media (min-width: 761px) {
+  #tarjetaDebilidades.con-datos #debResumen { transform: translateY(22px); }
+}
 .tarjeta-degradado .insignia { width: 20px; height: 20px; margin-right: 8px; background: transparent; color: #fff !important; }
 .tarjeta-degradado .insignia svg { width: 18px; height: 18px; }
 .tarjeta-degradado .tarjeta-titulo-fila .mini { background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .65); }
