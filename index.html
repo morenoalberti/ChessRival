@@ -34,14 +34,14 @@
   <link rel="stylesheet" href="css/utilidades.css">
   <link rel="stylesheet" href="css/ficha-fide-emergente.css">
   <link rel="stylesheet" href="css/fide-tarjetas.css">
-  <!-- Sin selector de carpetas (móviles, Firefox, Safari) no se puede elegir la MegaDatabase ni el libro: se ocultan -->
+  <!-- Sin selector de carpetas (móviles, Firefox, Safari) no se puede elegir la base de datos ni el libro: se ocultan -->
   <script>if (!('showDirectoryPicker' in window)) document.documentElement.classList.add('sin-carpetas');</script>
   <script defer src="js/analytics.js?v=20261120-cloudflare1"></script>
 </head>
 <body>
   <div id="raiz">
     <main class="principal">
-      <!-- Cabecera: título a la izquierda y la URL con su botón a continuación -->
+      <!-- Cabecera: título, la URL con su botón y los jugadores a cargar -->
       <header class="cabecera">
         <div class="marca">
           <div class="placa"><img src="assets/icon.png" alt="" width="46" height="46"></div>
@@ -56,12 +56,18 @@
           <button id="urlLimpiar" class="url-limpiar" type="button" tabindex="-1" title="Borrar el texto" aria-label="Borrar el texto">✕</button>
         </div>
         <button id="cargarBtn" class="btn btn-primario" type="button"></button>
+        <div id="cantidadBanner" class="banner banner-cantidad" title="Cuántos jugadores con mayor rating publicado en el torneo se cargan (de 1 a 10).">
+          <span class="banner-icono" data-icono="jugadores"></span>
+          <label for="cantidadRango" class="cantidad-etiqueta recortar">Jugadores a cargar</label>
+          <input id="cantidadRango" class="rango" type="range" min="1" max="10" step="1" value="5" aria-label="Jugadores con mayor rating publicado del torneo que se cargan">
+          <output id="cantidadValor" class="cantidad-chip" for="cantidadRango">5</output>
+        </div>
       </header>
 
-      <!-- MegaDatabase, libro de aperturas y Stockfish -->
-      <section class="banners">
-        <div id="megaBanner" class="banner" title="Con la MegaDatabase de ChessBase conectada (elige su carpeta), las partidas de un jugador se importan al pulsar «Importar partidas» en su ficha.">
-          <img src="assets/Logos/chessbase.png" alt="" width="22" height="22">
+      <!-- Base de datos y libro de aperturas: con el servidor local, cada aviso solo aparece si hay que elegirlo o arreglarlo -->
+      <section id="banners" class="banners" hidden>
+        <div id="megaBanner" class="banner" title="Con la base de datos conectada (elige su carpeta), las partidas de un jugador se importan al pulsar «Importar partidas» en su ficha.">
+          <span class="banner-icono" data-icono="copias"></span>
           <span id="megaText" class="banner-texto recortar"></span>
           <button id="megaBtn" class="btn btn-secundario btn-chico" type="button"></button>
         </div>
@@ -69,12 +75,6 @@
           <span class="banner-icono" data-icono="libro"></span>
           <span id="libroText" class="banner-texto recortar"></span>
           <button id="libroBtn" class="btn btn-secundario btn-chico" type="button"></button>
-        </div>
-        <div id="cantidadBanner" class="banner banner-cantidad" title="Cuántos jugadores con mayor rating publicado en el torneo se cargan (de 1 a 10).">
-          <span class="banner-icono" data-icono="jugadores"></span>
-          <label for="cantidadRango" class="cantidad-etiqueta recortar">Jugadores a cargar</label>
-          <input id="cantidadRango" class="rango" type="range" min="1" max="10" step="1" value="5" aria-label="Jugadores con mayor rating publicado del torneo que se cargan">
-          <output id="cantidadValor" class="cantidad-chip" for="cantidadRango">5</output>
         </div>
       </section>
 

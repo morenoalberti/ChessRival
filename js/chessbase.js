@@ -1,6 +1,6 @@
-// Lectura de una base de ChessBase en formato clásico (.cbh + .cbg + .cbp + .cbt), solo lectura
-// (Services/ChessBase/ChessBaseDatabase.cs y CbGameDecoder.cs). El ID FIDE no está en estos archivos, así que los jugadores se buscan
-// por nombre y se desambiguan con el ELO que figura en cada partida. Los archivos se leen por trozos: la MegaDatabase pesa cientos de MB.
+// Lectura de una base de partidas en formato clásico (.cbh + .cbg + .cbp + .cbt), solo lectura
+// El ID FIDE no está en estos archivos, así que los jugadores se buscan
+// por nombre y se desambiguan con el ELO que figura en cada partida. Los archivos se leen por trozos: la base de datos pesa cientos de MB.
 import { Chess } from './vendor/chess.js';
 import { PartidaPgn, leerPgn, palabras } from './pgn.js';
 import { buscarApertura, epdDe } from './aperturas.js';
@@ -16,7 +16,7 @@ export class ErrorBase extends Error {}
 // ---------- Decodificador de partidas (.cbg) ----------
 
 const NOT_INITIAL = 0x40000000, NOT_ENCODED = 0x80000000, SPECIAL_ENCODING = 0x04000000, IS_960 = 0x0A000000, GAME_LENGTH = 0x00FFFFFF;
-// Tipos de pieza de ChessBase
+// Tipos de pieza del formato
 const WQ = 1, WN = 2, WB = 3, WR = 4, BQ = 5, BN = 6, BB = 7, BR = 8, WK = 9, BK = 10, WP = 11, BP = 12;
 
 const esEspecial = (t) => t === 0x29 || t === 0xDC || t === 0x0C || t === 0x9F;
@@ -99,7 +99,7 @@ function posicionDesdeCabecera(cbg, inicio) {
   for (let casilla = 0; casilla < 64 && bit < cadena.length; casilla++) {
     if (cadena[bit] === '0') { bit++; continue; }
     const tipo = bit + 5 > cadena.length ? undefined : CODIGOS_PIEZA[cadena.substr(bit, 5)];
-    if (tipo === undefined) throw new ErrorBase('Posición inicial de ChessBase no reconocida.');
+    if (tipo === undefined) throw new ErrorBase('Posición inicial no reconocida.');
     bit += 5;
     const x = Math.floor(casilla / 8), y = casilla % 8;
     const nr = tipo === WK || tipo === BK ? 0 : contadores[tipo];
@@ -170,7 +170,7 @@ function aplicarUna(tablero, p, tipo, nr, tab, token, invertir, san) {
   p.casilla[x][y] = [0, 0];
   p.colocar(tipo, nr, x1, y1);
 
-  // Enroque: el byte mueve el rey y hay que mover también la torre en la numeración de ChessBase.
+  // Enroque: el byte mueve el rey y hay que mover también la torre en la numeración del formato.
   if ((tipo === WK || tipo === BK) && (token === 0x76 || token === 0xB5)) {
     const fila = tipo === WK ? 0 : 7, torre = tipo === WK ? WR : BR;
     const [vieja, nueva] = token === 0x76 ? [7, 5] : [0, 3];
@@ -305,7 +305,7 @@ function texto(datos, inicio, longitud) {
   return valor.replace(/[\u0000-\u001F\u007F-\u009F\uFFFD]/g, '').trim();
 }
 
-// Un mismo nombre de pila escrito de dos maneras: la catalana (como figura en la FIDE y en los torneos) y la castellana (como la guarda ChessBase).
+// Un mismo nombre de pila escrito de dos maneras: la catalana (como figura en la FIDE y en los torneos) y la castellana (como la guardan las bases de partidas).
 const NOMBRES_EQUIVALENTES = [
   ['joan', 'juan', 'jan'], ['josep', 'jose'], ['jordi', 'jorge'], ['jaume', 'jaime'], ['pere', 'pedro'], ['miquel', 'miguel'], ['lluis', 'luis'],
   ['xavier', 'javier'], ['enric', 'enrique'], ['francesc', 'francisco'], ['antoni', 'antonio'], ['albert', 'alberto'], ['ferran', 'fernando'],
@@ -358,7 +358,7 @@ export class ChessBaseDatabase {
     for (const e of ['cbh', 'cbg', 'cbp', 'cbt']) archivos[e] = await porExt.get(e).handle.getFile();
     if (archivos.cbh.size < TAM_REGISTRO * 2) throw new ErrorBase('El archivo .cbh está vacío o es demasiado pequeño.');
     const version = (await leerTrozo(archivos.cbp, 0x18, 0x19))[0];
-    if (version !== 0 && version !== 4) throw new ErrorBase('Esta base usa un formato de ChessBase que todavía no se puede leer (por ejemplo el nuevo .2cbh).');
+    if (version !== 0 && version !== 4) throw new ErrorBase('Esta base usa un formato que todavía no se puede leer (por ejemplo el nuevo .2cbh).');
     return new ChessBaseDatabase(archivos, Math.floor(archivos.cbh.size / TAM_REGISTRO) - 1, porExt.get('cbh').base);
   }
 
@@ -384,7 +384,7 @@ export class ChessBaseDatabase {
   }
 
   /** Busca las partidas de cada objetivo ({ nombre, elo }) y devuelve, para cada uno, las más recientes (hasta «maxPorJugador»)
-   *  ya decodificadas. Es una lectura completa del índice .cbh (unos 500 MB en la MegaDatabase): por eso se buscan todos a la vez.
+   *  ya decodificadas. Es una lectura completa del índice .cbh (unos 500 MB en la base de datos): por eso se buscan todos a la vez.
    *  Devuelve [{ partidas: [{ partida (PartidaPgn), color }], candidatas, noLegibles }]. */
   async buscar(objetivos, maxPorJugador, progreso = () => {}, señal = null) {
     if (objetivos.length > MAX_JUGADORES_POR_LECTURA) throw new ErrorBase('Demasiados jugadores a la vez.');
@@ -491,7 +491,7 @@ export class ChessBaseDatabase {
       + cab('White', this._nombreCompleto(int24(r, 9)) || '?') + cab('Black', this._nombreCompleto(int24(r, 12)) || '?') + cab('Result', resultado);
     if (eloB > 0) t += cab('WhiteElo', eloB);
     if (eloN > 0) t += cab('BlackElo', eloN);
-    // El ECO de la cabecera de ChessBase falla en ~8 % de las partidas: se usa el de la posición, que además reconoce transposiciones.
+    // El ECO de la cabecera falla en ~8 % de las partidas: se usa el de la posición, que además reconoce transposiciones.
     if (partida.eco) t += cab('ECO', partida.eco);
     if (partida.opening) t += cab('Opening', partida.opening);
     if (partida.startFen !== FEN_INICIAL) t += cab('SetUp', '1') + cab('FEN', partida.startFen);

@@ -216,7 +216,7 @@ function construirLista() {
   }
   for (const v of variantes.filter(x => x.desvio === sansP.length && sansP.length > 0)) anadirVariante(linea, v);
 
-  // Como en ChessBase: el resultado al final de la última jugada.
+  // El resultado al final de la última jugada.
   if (sansP.length > 0 && ['1-0', '0-1', '1/2-1/2'].includes(partida.resultado))
     linea.actual.insertAdjacentHTML('beforeend', `<span class="resultado-fin">${partida.resultado === '1/2-1/2' ? '½-½' : partida.resultado}</span>`);
   if (avisoPartida) lista.insertAdjacentHTML('beforeend', `<div class="aviso-partida">${esc(avisoPartida)}</div>`);
@@ -987,7 +987,7 @@ async function analizarPartida() {
 
 // ---------- Llevar el análisis a la anotación de la partida (y quitarlo) ----------
 
-/** El símbolo de valoración como en ChessBase, el mismo que ve el panel del motor (desde el punto de vista de las blancas). */
+/** El símbolo de valoración, el mismo que ve el panel del motor (desde el punto de vista de las blancas). */
 const simboloDeValoracion = (cp) => simboloVentaja(cp);
 
 // ---------- La valoración del módulo al final de las variantes que se crean con el ratón ----------

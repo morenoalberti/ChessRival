@@ -1,4 +1,4 @@
-// Las tablas del formato de libro CTG de ChessBase (el que usan el Power Book y otros libros de Fritz): el hash de las posiciones y el
+// Las tablas del formato de libro CTG (el que usan el Power Book y otros libros de Fritz): el hash de las posiciones y el
 // código de cada jugada. Salen del lector de código abierto «chess-opening-book-reader» (el mismo que usa ChessVision).
 export const HASH_BITS = [
   822137535, 823714782, 883626866, 671590471, 372503910, 558084953, 651519112, 1000238937, 930436694, 814336635, 417934725, 215017944, 446577492, 1051365423, 228326062, 791852123,

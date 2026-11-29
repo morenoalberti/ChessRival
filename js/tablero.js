@@ -107,7 +107,7 @@ export class Tablero {
       }
     }
 
-    // Flecha de la última jugada, como en ChessBase.
+    // Flecha de la última jugada.
     this.flecha.innerHTML = '';
     if (this.etiquetas && desde && hasta && desde !== hasta) {
       const [x0, y0] = this._centro(desde), [x1, y1] = this._centro(hasta);

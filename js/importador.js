@@ -1,4 +1,4 @@
-// Importa a un jugador las partidas de uno o varios PGN (ChessBase, YottaChess, Lichess…): ImportadorPartidas.cs.
+// Importa a un jugador las partidas de uno o varios PGN (YottaChess, Lichess…): ImportadorPartidas.cs.
 import { leerPgn, decodificar, colorDelJugador, detectarRitmo } from './pgn.js';
 import { cargarLibroAperturas, clasificarApertura } from './aperturas.js';
 import { guardarPartidas, claveJugador, refrescarTarjetasDe } from './db-partidas.js';

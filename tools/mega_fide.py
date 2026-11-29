@@ -1,6 +1,6 @@
 """Añade el FIDE ID de cada jugador a una base creada con mega_a_sqlite.py a partir de un .2cbh. La original solo se lee.
 
-    python tools/mega_fide.py "ruta/Mega Database 2027.2cbh" BaseDatos/MegaDatabase2027.sqlite
+    python tools/mega_fide.py "ruta/base.2cbh" BaseDatos/Basedatos.sqlite
 
 El PGN que exporta cbtool no lleva el FIDE ID: se lee de la ficha del jugador (.2lid), y las cabeceras (.2cbh) dicen qué ficha juega cada
 partida. Dos fichas con el mismo nombre y distinto FIDE ID quedan como jugadores distintos.
@@ -13,7 +13,7 @@ import struct
 import sys
 
 AÑO_MINIMO = 1900
-REGISTRO = 208          # tamaño de la cabecera en Mega Database 2027
+REGISTRO = 208          # tamaño de la cabecera en el formato .2cbh
 
 
 def fichas_fide(ruta_2lid):

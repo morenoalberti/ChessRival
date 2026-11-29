@@ -31,7 +31,7 @@ export function abrirImportar(jugador) {
       <div class="dialogo dialogo-importar" role="dialog" aria-modal="true" aria-label="Importar partidas">
         <div class="dialogo-cab"><img src="assets/icon.png" alt=""><span>Importar partidas · ${esc(nombreConTitulo(jugador))}</span></div>
         <div class="importar-cuerpo">
-          <p class="importar-intro">Se buscan sus partidas en las carpetas elegidas y en la MegaDatabase conectada. También puedes elegir archivos PGN. Pulsa «Importar» para guardarlas.</p>
+          <p class="importar-intro">Se buscan sus partidas en las carpetas elegidas y en la base de datos conectada. También puedes elegir archivos PGN. Pulsa «Importar» para guardarlas.</p>
 
           <div class="importar-caja">
             <div class="importar-fila">
@@ -59,14 +59,14 @@ export function abrirImportar(jugador) {
 
           <div class="importar-caja">
             <div class="importar-fila">
-              <div class="importar-texto"><b>MegaDatabase de ChessBase</b><span class="suave" data-mega-estado></span></div>
+              <div class="importar-texto"><b>Base de datos</b><span class="suave" data-mega-estado></span></div>
               <button type="button" class="btn btn-secundario btn-chico" data-mega-permiso hidden></button>
               <button type="button" class="btn btn-secundario btn-chico" data-mega-reintentar hidden></button>
             </div>
             <div class="importar-recuento" data-mega-recuento aria-live="polite" hidden></div>
           </div>
 
-          <p class="importar-nota suave">Al importar, las partidas repetidas entre PGN y MegaDatabase se guardan una sola vez.</p>
+          <p class="importar-nota suave">Al importar, las partidas repetidas entre PGN y la base de datos se guardan una sola vez.</p>
           <p class="importar-progreso" data-progreso hidden></p>
           <div class="importar-botones">
             <button type="button" class="btn btn-primario" data-importar disabled></button>
@@ -82,7 +82,7 @@ export function abrirImportar(jugador) {
       panel.setAttribute('aria-busy', String(activo));
       if (!activo) { quitarCargando(panel); return; }
       const texto = ocupado ? ($('[data-progreso]').textContent || 'Importando…')
-        : megaBuscando ? (megaProgreso || 'Buscando partidas en la MegaDatabase…')
+        : megaBuscando ? (megaProgreso || 'Buscando partidas en la base de datos…')
         : leyendoPgn || iniciando ? 'Leyendo archivos…' : 'Buscando PGN del jugador…';
       mostrarCargando(panel, texto);
     };
@@ -146,24 +146,24 @@ export function abrirImportar(jugador) {
       pintarCargando();
     };
 
-    // Estado de la MegaDatabase: conectada, a la espera del permiso del navegador o sin elegir.
+    // Estado de la base de datos: conectada, a la espera del permiso del navegador o sin elegir.
     const pintarMega = () => {
       const e = mega.estado, t = $('[data-mega-estado]'), b = $('[data-mega-permiso]');
       b.hidden = !e.pendiente;
       b.disabled = ocupado || megaBuscando;
       $('[data-mega-reintentar]').hidden = !megaError || !e.base;
       $('[data-mega-reintentar]').disabled = ocupado || megaBuscando;
-      if (e.base) t.textContent = `${e.base.nombre} · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas. Se buscan por nombre y ELO (ChessBase no guarda el ID FIDE); ${e.base.formato === '2cbh' ? 'la primera búsqueda puede tardar más.' : 'tarda unos segundos.'}`;
-      else if (e.pendiente) t.textContent = `${e.nombre || 'La MegaDatabase'} está elegida, pero el navegador pide confirmar el acceso a sus archivos.`;
+      if (e.base) t.textContent = `${e.base.nombre} · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas. Se buscan por nombre y ELO; ${e.base.formato === '2cbh' ? 'la primera búsqueda puede tardar más.' : 'tarda unos segundos.'}`;
+      else if (e.pendiente) t.textContent = `${e.nombre || 'La base de datos'} está elegida, pero el navegador pide confirmar el acceso a sus archivos.`;
       else if (e.error) t.textContent = `No disponible: ${e.error}`;
-      else t.textContent = 'Todavía no has elegido tu MegaDatabase. Hazlo con el botón «Elegir» del aviso de MegaDatabase de la pantalla principal.';
+      else t.textContent = 'Todavía no has elegido tu base de datos. Hazlo con el botón «Elegir» del aviso de la base de datos en la pantalla principal.';
       const recuento = $('[data-mega-recuento]');
       recuento.hidden = !megaBuscando && !megaResultado && !megaError;
       const encontradas = megaResultado?.candidatas === 1 ? '1 partida encontrada' : `${megaResultado?.candidatas.toLocaleString(LOCALE)} partidas encontradas`;
       const preparadas = megaResultado?.partidas.length === 1 ? '1 preparada para importar' : `${megaResultado?.partidas.length.toLocaleString(LOCALE)} preparadas para importar`;
-      recuento.textContent = megaError ? `No se pudo buscar en la MegaDatabase: ${megaError}` : megaBuscando ? (megaProgreso || 'Buscando partidas en la MegaDatabase…')
+      recuento.textContent = megaError ? `No se pudo buscar en la base de datos: ${megaError}` : megaBuscando ? (megaProgreso || 'Buscando partidas en la base de datos…')
         : megaResultado?.candidatas ? `${encontradas} · ${preparadas}`
-        : 'No se encontraron partidas de este jugador en la MegaDatabase.';
+        : 'No se encontraron partidas de este jugador en la base de datos.';
       pintarLista();
     };
 
@@ -283,7 +283,7 @@ export function abrirImportar(jugador) {
         }
         if (megaResultado) {
           try {
-            ponerProgreso('Importando de la MegaDatabase…');
+            ponerProgreso('Importando de la base de datos…');
             const m = await mega.importarEncontradas(jugador, megaResultado);
             const ya = m.yaEstaban > 0 ? ` y ${m.yaEstaban} que ${m.yaEstaban === 1 ? 'ya estaba guardada' : 'ya estaban guardadas'}` : '';
             textoMega = m.candidatas === 0 ? 'no hay partidas suyas en la base.'
@@ -300,7 +300,7 @@ export function abrirImportar(jugador) {
         document.removeEventListener('keydown', teclas, true);
         velo.remove();
         const partes = [];
-        if (textoMega !== null) partes.push(`•  MegaDatabase: ${textoMega}`);
+        if (textoMega !== null) partes.push(`•  Base de datos: ${textoMega}`);
         if (textoPgn !== null) partes.push(`•  Archivos PGN: ${textoPgn}`);
         const processed=Object.values(resultado||{}).reduce((total,result)=>total+(result.nuevas||0)+(result.repetidas||0)+(result.yaEstaban||0),0);
         pulseDone(processed>0?'ok':pulseFailed?'error':'sin_resultados');
@@ -320,7 +320,7 @@ export function abrirImportar(jugador) {
       megaBuscando = true; megaError = '';
       pintarMega();
       try {
-        if (!await mega.pedirPermiso()) megaError = 'No se ha dado permiso para leer la MegaDatabase.';
+        if (!await mega.pedirPermiso()) megaError = 'No se ha dado permiso para leer la base de datos.';
       } catch (e) { megaError = e.message; }
       finally { megaBuscando = false; }
       if (!cerrado) { pintarMega(); await buscarMega(); }

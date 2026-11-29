@@ -1,12 +1,12 @@
 """Servidor local de ChessRival.
 
-Sirve la carpeta de la web sin caché (para ver siempre la última versión) y, además, da acceso de LECTURA a la MegaDatabase de ChessBase
+Sirve la carpeta de la web sin caché (para ver siempre la última versión) y, además, da acceso de LECTURA a la base de datos de partidas
 que el usuario elija, sin los avisos de permiso del navegador: el servidor abre el cuadro «Elegir archivo .cbh» de Windows (como la
 versión de escritorio), recuerda la ruta y entrega a la página, por trozos, los cuatro archivos de la base (.cbh .cbg .cbp .cbt).
 
 También permite elegir la carpeta de copias con su ruta completa y guardar allí copias JSON sin sobrescribir las existentes.
 Seguridad: las funciones del equipo (rutas /local/…) solo atienden al propio equipo (127.0.0.1 / ::1), cuando la página se abre con una
-dirección local (localhost, 127.0.0.1, [::1]) y desde páginas de ese mismo origen. La MegaDatabase es de solo lectura; las escrituras se
+dirección local (localhost, 127.0.0.1, [::1]) y desde páginas de ese mismo origen. La base de datos es de solo lectura; las escrituras se
 limitan a archivos de copia en la carpeta elegida expresamente.
 
 El mismo servidor sirve también la web publicada (por ejemplo en Render, que indica el puerto en la variable PORT): los archivos de la web
@@ -30,6 +30,7 @@ from urllib.parse import urlencode
 import copias_local
 import fotos_fide
 import mega_sqlite
+import libro_sqlite
 from urllib.parse import parse_qs, urlsplit
 
 PUERTO = int(os.environ.get("PORT") or 8765)
@@ -48,7 +49,7 @@ _bridge_lock = threading.RLock()
 _bridge = {"proceso": None, "token": None, "ruta": None}
 
 
-# ---------- La MegaDatabase elegida ----------
+# ---------- La base de datos elegida ----------
 
 def leer_config():
     try:
@@ -129,6 +130,13 @@ def estado_libro():
         return {"disponible": True, "configurado": False}
     rutas, faltan = archivos_libro(ruta)
     nombre = os.path.splitext(os.path.basename(ruta))[0]
+    if ruta.lower().endswith(".sqlite"):          # el libro convertido es un solo archivo y se consulta en /local/libro/posicion
+        estado = {"disponible": True, "configurado": True, "nombre": nombre, "formato": "sqlite"}
+        try:
+            estado["totalPosiciones"] = libro_sqlite.total_posiciones(ruta)
+        except ValueError as ex:
+            estado["error"] = str(ex)
+        return estado
     if faltan:
         return {"disponible": True, "configurado": True, "nombre": nombre, "error": "El libro está incompleto. No encuentro: " + ", ".join(faltan)}
     return {"disponible": True, "configurado": True, "nombre": nombre, "tamanos": {e: os.path.getsize(p) for e, p in rutas.items()}}
@@ -148,19 +156,25 @@ def elegir_libro_con_cuadro():
         try:
             inicial = os.path.dirname(leer_config().get("libro", "")) or None
             ruta = filedialog.askopenfilename(
-                parent=raiz, title="Elige el libro de aperturas de ChessBase (archivo .ctg)", initialdir=inicial,
-                filetypes=[("Libro de aperturas (*.ctg)", "*.ctg"), ("Todos los archivos", "*.*")])
+                parent=raiz, title="Elige el libro de aperturas (.ctg o .sqlite)", initialdir=inicial,
+                filetypes=[("Libros de aperturas", "*.ctg *.sqlite"), ("SQLite de ChessRival (*.sqlite)", "*.sqlite"), ("Libro CTG (*.ctg)", "*.ctg"), ("Todos los archivos", "*.*")])
         finally:
             raiz.destroy()
     return os.path.normpath(ruta) if ruta else ""
 
 
 def validar_y_guardar_libro(ruta):
-    if not ruta.lower().endswith(".ctg") or not os.path.isfile(ruta):
-        return {"error": "Selecciona el archivo .ctg del libro."}
-    _, faltan = archivos_libro(ruta)
-    if faltan:
-        return {"error": "El libro está incompleto. No encuentro: " + ", ".join(faltan)}
+    if not ruta.lower().endswith((".ctg", ".sqlite")) or not os.path.isfile(ruta):
+        return {"error": "Selecciona el archivo .ctg o .sqlite del libro."}
+    if ruta.lower().endswith(".sqlite"):
+        try:
+            libro_sqlite.total_posiciones(ruta)
+        except ValueError as ex:
+            return {"error": str(ex)}
+    else:
+        _, faltan = archivos_libro(ruta)
+        if faltan:
+            return {"error": "El libro está incompleto. No encuentro: " + ", ".join(faltan)}
     guardar_config({**leer_config(), "libro": ruta})
     return estado_libro()
 
@@ -179,8 +193,8 @@ def elegir_con_cuadro():
         try:
             inicial = os.path.dirname(leer_config().get("ruta", "")) or None
             ruta = filedialog.askopenfilename(
-                parent=raiz, title="Elige la MegaDatabase de ChessBase", initialdir=inicial,
-                filetypes=[("Bases ChessBase y SQLite", "*.cbh *.2cbh *.sqlite"), ("SQLite de ChessRival (*.sqlite)", "*.sqlite"), ("ChessBase clásico (*.cbh)", "*.cbh"), ("ChessBase 2 (*.2cbh)", "*.2cbh"), ("Todos los archivos", "*.*")])
+                parent=raiz, title="Elige la base de datos de partidas", initialdir=inicial,
+                filetypes=[("Bases de partidas", "*.cbh *.2cbh *.sqlite"), ("SQLite de ChessRival (*.sqlite)", "*.sqlite"), ("Formato clásico (*.cbh)", "*.cbh"), ("Formato nuevo (*.2cbh)", "*.2cbh"), ("Todos los archivos", "*.*")])
         finally:
             raiz.destroy()
     return os.path.normpath(ruta) if ruta else ""
@@ -225,7 +239,7 @@ def _asegurar_bridge(ruta):
         _cerrar_bridge()
         exe = os.path.join(CARPETA, "tools", "chessbase-2cbh", "cbtool.exe")
         if not os.path.isfile(exe):
-            raise RuntimeError("Falta el lector ChessBase 2. Restaura tools/chessbase-2cbh/cbtool.exe.")
+            raise RuntimeError("Falta el lector de archivos .2cbh. Restaura tools/chessbase-2cbh/cbtool.exe.")
         localappdata = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
         datos = os.path.join(localappdata, "ChessRival", "cb-bridge-data")
         appdata, localappdata = os.path.join(datos, "roaming"), os.path.join(datos, "local")
@@ -257,7 +271,7 @@ def _asegurar_bridge(ruta):
         if not token:
             proceso.terminate()
             detalle = " ".join(lineas[-4:])
-            raise RuntimeError("No se pudo iniciar el lector local de la MegaBase 2027. " + (detalle or "Comprueba que el puerto 39581 esté libre."))
+            raise RuntimeError("No se pudo iniciar el lector local de la base de datos. " + (detalle or "Comprueba que el puerto 39581 esté libre."))
         _bridge.update(proceso=proceso, token=token, ruta=ruta)
         return token
 
@@ -279,7 +293,7 @@ def _normalizar_nombre(nombre):
 def buscar_2cbh(jugador, elo):
     ruta = leer_config().get("ruta", "")
     if not ruta.lower().endswith(".2cbh"):
-        raise ValueError("La MegaBase seleccionada no es una base ChessBase 2 (.2cbh).")
+        raise ValueError("La base de datos seleccionada no es del formato .2cbh.")
     token = _asegurar_bridge(ruta)
     nombre = str(jugador or "").strip()
     if not nombre:
@@ -288,7 +302,7 @@ def buscar_2cbh(jugador, elo):
     nombre_base = os.path.splitext(os.path.basename(ruta))[0].casefold()
     candidatas_base = [b for b in bases if b.get("format") == "2cbh" and b.get("state") == "ready" and b.get("name", "").casefold() == nombre_base]
     if not candidatas_base:
-        raise RuntimeError("El lector aún no ha terminado de abrir la MegaBase 2027. Vuelve a intentarlo en unos segundos.")
+        raise RuntimeError("El lector aún no ha terminado de abrir la base de datos. Vuelve a intentarlo en unos segundos.")
     base = max(candidatas_base, key=lambda b: b.get("records", 0))
     query = 'player:"' + nombre.replace('"', '') + '"'
     offset, total, coincidencias, cantidad = 0, None, [], 0
@@ -509,6 +523,14 @@ class SinCache(http.server.SimpleHTTPRequestHandler):
             if elegida == "":
                 return self._json({"cancelado": True})
             return self._json(validar_y_guardar_libro(elegida))
+        if ruta == "/local/libro/posicion":
+            try:
+                libro = leer_config().get("libro", "")
+                if not libro.lower().endswith(".sqlite") or not os.path.isfile(libro):
+                    raise ValueError("No encuentro el libro SQLite elegido.")
+                return self._json(libro_sqlite.posicion(libro, cuerpo.get("firma", "")))
+            except (OSError, ValueError, sqlite3.Error) as ex:
+                return self._json({"error": str(ex)}, 400)
         if ruta == "/local/libro/olvidar":
             guardar_config({k: v for k, v in leer_config().items() if k != "libro"})
             return self._json(estado_libro())

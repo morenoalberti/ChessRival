@@ -1,4 +1,4 @@
-"""Búsqueda en la MegaDatabase convertida a SQLite (tools/mega_a_sqlite.py). La base solo se lee.
+"""Búsqueda en la base de datos convertida a SQLite (tools/mega_a_sqlite.py). La base solo se lee.
 
 El jugador se busca por su FIDE ID (índice «jugadores_fide»). Si no lo tiene o no figura en la base, por su nombre exacto (índice
 «jugadores_nombre») y, en último caso, como al leer el .cbh en la página (js/chessbase.js): por las palabras del nombre. Al buscar por

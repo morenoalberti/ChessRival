@@ -21,7 +21,7 @@ export class PartidaPgn {
   get primerMovimiento() { return primerMovimiento(this.jugadas); }
 }
 
-/** Decodifica el archivo: UTF-8 y, si no lo es, Latin-1 (como exporta ChessBase). */
+/** Decodifica el archivo: UTF-8 y, si no lo es, Latin-1 (como exportan muchos programas). */
 export function decodificar(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^﻿/, ''); }
   catch { return new TextDecoder('windows-1252').decode(bytes); }
@@ -116,7 +116,7 @@ export const textoRitmo = (r) => ['—', 'Lento', 'Rápido', 'Blitz'][r] ?? '—
 const translit = (p) => { for (const par of ['ij', 'iy', 'ii', 'yi', 'yj', 'yy']) p = p.replaceAll(par, 'i'); return p.replaceAll('y', 'i'); };
 
 export function palabras(texto) {
-  // Camino rápido: casi todos los nombres son ASCII y no necesitan normalizarse (se llama millones de veces al leer la MegaDatabase).
+  // Camino rápido: casi todos los nombres son ASCII y no necesitan normalizarse (se llama millones de veces al leer la base de datos).
   const sinTildes = /[^\x00-\x7F]/.test(texto) ? texto.normalize('NFD').replace(/\p{M}/gu, '') : texto;
   return new Set(sinTildes.toLowerCase().replace(/[^\p{L}]/gu, ' ').split(' ').filter(Boolean).map(translit));
 }

@@ -104,7 +104,7 @@ function textoFuentes(partidas, nombreMega = '') {
   if (!porFuente.size) return '—';
   const pct = (n) => { const v = n * 100 / partidas.length; return v < 1 ? '<1 %' : `${Math.round(v)} %`; };
   const rango = (f) => (f === 'MegaDatabase' ? 0 : f === 'YottaChess' ? 1 : 2);
-  return [...porFuente].sort((a, b) => rango(a[0]) - rango(b[0]) || b[1] - a[1]).map(([f, n]) => `${f === 'MegaDatabase' && nombreMega ? nombreMega : f} · ${pct(n)}`).join('\n');
+  return [...porFuente].sort((a, b) => rango(a[0]) - rango(b[0]) || b[1] - a[1]).map(([f, n]) => `${f === 'MegaDatabase' ? nombreMega || 'Base de datos' : f} · ${pct(n)}`).join('\n');
 }
 
 /** Pone en todas las tarjetas del jugador lo que muestran de sus partidas: cuántas, de dónde vienen y si están listas. */

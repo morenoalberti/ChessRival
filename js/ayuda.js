@@ -15,16 +15,16 @@ const SECCIONES = [
     h('Tu primera preparación'),
     pasos('Pega el enlace público de un torneo compatible y pulsa «Cargar». Se mostrarán sus cinco jugadores con mayor rating publicado (puedes cambiar la cantidad con el deslizador). ChessRival admite Chess-Results, Info64, ChessRoster, ChessRegister y VegaResults. También puedes escribir un nombre o ID FIDE y pulsar «Añadir».',
       'Abre la ficha del jugador con doble clic en su tarjeta.',
-      'Pulsa «Importar partidas» para buscar sus PGN en las carpetas elegidas o en la MegaDatabase conectada.',
+      'Pulsa «Importar partidas» para buscar sus PGN en las carpetas elegidas o en la base de datos conectada.',
       'Pulsa «Analizar» y consulta sus aperturas, debilidades y preparación.'),
     nota('Pulsa F1 en cualquier pantalla para abrir la ayuda del lugar en el que estás trabajando.')
   ]],
   ['principal', 'Pantalla principal y torneos', 'Empezar', [
-    p('Aquí se reúnen las tarjetas de tus jugadores. Desde esta pantalla puedes cargar torneos, añadir rivales y conectar la MegaDatabase.'),
+    p('Aquí se reúnen las tarjetas de tus jugadores. Desde esta pantalla puedes cargar torneos, añadir rivales y conectar la base de datos.'),
     h('Cabecera y accesos'),
     lista('Caja de búsqueda: admite la URL pública de un torneo de Chess-Results, Info64, ChessRoster, ChessRegister o VegaResults, el nombre de un jugador o su ID FIDE.',
       '«Cargar» trae un torneo; «Añadir» busca un jugador en la FIDE.',
-      'Los avisos de la MegaDatabase y del libro de aperturas se conectan con «Elegir»: ChessRival solo lee esos archivos, nunca los modifica. El libro es el Power Book de ChessBase u otro libro .ctg (necesita los tres archivos .ctg, .ctb y .cto).',
+      'Los avisos de la base de datos y del libro de aperturas se conectan con «Elegir»: ChessRival solo lee esos archivos, nunca los modifica. El libro es el Power Book u otro libro .ctg (necesita los tres archivos .ctg, .ctb y .cto).',
       'Arriba a la derecha, las banderas cambian el idioma de ChessRival (español o inglés) al instante; a su derecha, los iconos abren las copias de seguridad y esta ayuda.'),
     h('Organizar las tarjetas'),
     lista('«Todos» reúne todas las tarjetas. «Jugadores» contiene los jugadores sueltos.',
@@ -69,17 +69,17 @@ const SECCIONES = [
     p('«Guardar informe» descarga un archivo de texto con todo el informe.'),
     nota('Con pocas partidas, interpreta los resultados como pistas y compruébalos en el visor.')
   ]],
-  ['importar', 'Importar partidas y MegaDatabase', 'Estudiar al rival', [
-    p('Añade las partidas del jugador desde archivos PGN o desde tu MegaDatabase de ChessBase.'),
-    p('«Archivos PGN» permite elegir archivos de tu ordenador, sin carpeta predeterminada. YottaChess y AhoraAjedrez recuerdan sus carpetas con «Cambiar» y muestran solo su nombre. Al abrir el cuadro se buscan los PGN del jugador y sus partidas en la MegaDatabase conectada. Se muestran los resultados antes de guardarlos con «Importar». Las repetidas entre fuentes se unen y conservan sus análisis y anotaciones.'),
+  ['importar', 'Importar partidas y base de datos', 'Estudiar al rival', [
+    p('Añade las partidas del jugador desde archivos PGN o desde tu base de datos.'),
+    p('«Archivos PGN» permite elegir archivos de tu ordenador, sin carpeta predeterminada. YottaChess y AhoraAjedrez recuerdan sus carpetas con «Cambiar» y muestran solo su nombre. Al abrir el cuadro se buscan los PGN del jugador y sus partidas en la base de datos conectada. Se muestran los resultados antes de guardarlos con «Importar». Las repetidas entre fuentes se unen y conservan sus análisis y anotaciones.'),
     p('YottaChess y AhoraAjedrez pueden compartir carpeta: sus PGN se distinguen por las etiquetas de origen y el nombre de descarga. Cada archivo se muestra una sola vez. Si no se reconoce su procedencia, se indica y se importa como PGN genérico.'),
     p('En YottaChess y AhoraAjedrez, el archivo debe llevar el nombre completo del jugador. No se incluyen descargas de otros jugadores aunque contengan partidas contra él. Usa «Archivos PGN» para colecciones generales.'),
     h('Importar paso a paso'),
-    pasos('Conecta la MegaDatabase con «Elegir» en la pantalla principal, si quieres utilizarla.',
-      'Abre la ficha y pulsa «Importar partidas». Usa «Elegir archivos» para un PGN suelto o «Cambiar» en YottaChess y AhoraAjedrez para recordar sus carpetas. La MegaDatabase conectada se busca automáticamente. Si aparece «Permitir», púlsalo para renovar el acceso.',
-      'Si aún no tienes un PGN con sus partidas, pulsa «YottaChess»: copia su ID FIDE y abre YottaChess. Descarga el PGN en la carpeta elegida para esa fuente y vuelve a abrir «Importar partidas» para encontrarlo. Usa «Archivos PGN» para otras fuentes, como ChessBase o Lichess.'),
+    pasos('Conecta la base de datos con «Elegir» en la pantalla principal, si quieres utilizarla.',
+      'Abre la ficha y pulsa «Importar partidas». Usa «Elegir archivos» para un PGN suelto o «Cambiar» en YottaChess y AhoraAjedrez para recordar sus carpetas. La base de datos conectada se busca automáticamente. Si aparece «Permitir», púlsalo para renovar el acceso.',
+      'Si aún no tienes un PGN con sus partidas, pulsa «YottaChess»: copia su ID FIDE y abre YottaChess. Descarga el PGN en la carpeta elegida para esa fuente y vuelve a abrir «Importar partidas» para encontrarlo. Usa «Archivos PGN» para otras fuentes, como Lichess.'),
     p('«AhoraAjedrez» abre su ficha si encuentra una coincidencia exacta; si no, abre la búsqueda por nombre. También copia su ID FIDE al portapapeles, o su nombre si no tiene ID. Descarga el PGN en su carpeta seleccionada y vuelve a abrir «Importar partidas».'),
-    nota('Las partidas repetidas no se duplican y se conservan sus distintas fuentes. La MegaDatabase se lee sin modificar sus archivos.'),
+    nota('Las partidas repetidas no se duplican y se conservan sus distintas fuentes. La base de datos se lee sin modificar sus archivos.'),
     h('Herramientas incluidas'),
     p('Stockfish y la clasificación de aperturas vienen incluidos. Las consultas a FIDE y a los torneos utilizan el servicio local que inicia el BAT.')
   ]],
@@ -105,7 +105,7 @@ const SECCIONES = [
       '«Ver partidas» lista las partidas que pasan por la posición actual; haz clic en una para abrirla en el visor.'),
     h('La línea que te conviene jugarle'),
     p('«Buscar la línea» usa Stockfish para proponer, a partir de la posición actual, una línea con tus mejores jugadas frente a sus respuestas más habituales. Tus jugadas salen en azul y las de él en gris. «Ir a la línea» coloca el árbol al final de esa línea.'),
-    p('Cuando sus partidas se acaban, la línea sigue con la teoría del libro de aperturas que hayas elegido en la pantalla principal (por ejemplo el PowerBook de ChessBase): sus jugadas salen en cursiva. Si el libro no tiene la posición, sigue con Stockfish (subrayado).'),
+    p('Cuando sus partidas se acaban, la línea sigue con la teoría del libro de aperturas que hayas elegido en la pantalla principal (por ejemplo el PowerBook): sus jugadas salen en cursiva. Si el libro no tiene la posición, sigue con Stockfish (subrayado).'),
     nota('Una línea con pocas partidas puede deberse a la casualidad: el propio árbol avisa de cuál es la parte menos fiable.')
   ]],
   ['analizar', 'Análisis y debilidades', 'Estudiar al rival', [
@@ -198,7 +198,7 @@ const SECCIONES = [
     p('Se guardan cada cinco minutos si hay cambios mientras la web está abierta. Se conservan las 15 automáticas más recientes; las manuales y preventivas se conservan.'),
     h('Borrar una copia'),
     p('Pulsa la papelera roja de una copia reciente y confirma el borrado. Se elimina del historial; tus datos actuales y los archivos que hayas descargado se conservan.'),
-    nota('El historial pertenece al navegador. Descarga los archivos que quieras conservar fuera de él. Las copias no incluyen claves de IA ni la MegaDatabase, y no son compatibles con los ZIP de escritorio.')
+    nota('El historial pertenece al navegador. Descarga los archivos que quieras conservar fuera de él. Las copias no incluyen claves de IA ni la base de datos, y no son compatibles con los ZIP de escritorio.')
   ]],
   ['licencias', 'Licencias y créditos', 'Herramientas', [
     p('ChessRival es de código abierto y usa software de terceros con sus propias licencias.'),
@@ -212,8 +212,7 @@ const SECCIONES = [
     lista('Reglas del ajedrez: [chess.js](https://github.com/jhlywa/chess.js), licencia BSD.',
       'Nombres de aperturas: [chess-openings](https://github.com/lichess-org/chess-openings) de Lichess, dominio público (CC0).',
       'Banderas de los países: [Flagcdn](https://flagcdn.com).',
-      'Las imágenes de las piezas llevan su licencia en el archivo LICENSE.txt de la carpeta de piezas.'),
-    nota('MegaDatabase, PowerBook y ChessBase son marcas y productos de ChessBase GmbH. ChessRival solo lee los archivos que tú tienes y no los incluye ni los distribuye.')
+      'Las imágenes de las piezas llevan su licencia en el archivo LICENSE.txt de la carpeta de piezas.')
   ]],
   ['datos', 'Dónde se guardan los datos', 'Herramientas', [
     p('Tus datos se guardan en el navegador y en la dirección desde la que abres la web.'),

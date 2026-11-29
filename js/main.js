@@ -276,7 +276,7 @@ function mostrarBienvenida() {
     <ol class="bienvenida-pasos">
       <li class="paso-azul"><div class="paso-cab"><i class="paso-ico">${svgTrazo('M11,4 A7,7 0 1 1 10.99,4 Z M16,16 L21,21', 28)}</i><div><small>PASO 1</small><strong>Busca a tu rival</strong></div></div><span>Pega la URL de un torneo para cargar a los jugadores con mayor rating, o escribe el nombre o el ID FIDE de un jugador.</span></li>
       <li class="paso-flecha" aria-hidden="true">›</li>
-      <li class="paso-coral"><div class="paso-cab"><i class="paso-ico">${svgTrazo('M12,4 V15 M7,10 L12,15 L17,10 M5,20 H19', 28)}</i><div><small>PASO 2</small><strong>Importa sus partidas</strong></div></div><span>Abre su ficha con doble clic en su tarjeta y pulsa «Importar partidas»: con archivos PGN o desde tu MegaDatabase.</span></li>
+      <li class="paso-coral"><div class="paso-cab"><i class="paso-ico">${svgTrazo('M12,4 V15 M7,10 L12,15 L17,10 M5,20 H19', 28)}</i><div><small>PASO 2</small><strong>Importa sus partidas</strong></div></div><span>Abre su ficha con doble clic en su tarjeta y pulsa «Importar partidas»: con archivos PGN o desde tu base de datos.</span></li>
       <li class="paso-flecha" aria-hidden="true">›</li>
       <li class="paso-verde"><div class="paso-cab"><i class="paso-ico">${svgTrazo('M12,3 A9,9 0 1 1 11.99,3 Z M15.5,8.5 L13.5,13.5 L8.5,15.5 L10.5,10.5 Z', 28)}</i><div><small>PASO 3</small><strong>Analiza y prepara</strong></div></div><span>Stockfish revisa sus partidas y te dice cómo juega, dónde falla y qué te conviene jugarle con blancas y con negras.</span></li>
     </ol>
@@ -724,28 +724,36 @@ async function mirarPortapapeles() {
 }
 window.addEventListener('focus', mirarPortapapeles);
 
-// ---------- MegaDatabase, libro de aperturas y motor ----------
+// ---------- Base de datos, libro de aperturas y motor ----------
 
-/** MegaDatabase: sin elegir, conectada, con error o a la espera de que el navegador deje volver a abrir sus archivos. */
+/** Con el servidor local, una base ya abierta forma parte del programa: su aviso solo queda en la web publicada o si hay algo que arreglar. */
+function mostrarAviso(id, estado, abierta) {
+  $(id).hidden = estado.local && !!abierta;
+  $('banners').hidden = $('megaBanner').hidden && $('libroBanner').hidden;
+}
+
+/** Base de datos: sin elegir, conectada, con error o a la espera de que el navegador deje volver a abrir sus archivos. */
 function pintarMega() {
   const t = el.megaText, e = mega.estado;
+  mostrarAviso('megaBanner', e, e.base);
   if (e.base) {
     t.className = 'banner-texto recortar'; t.textContent = `${e.base.nombre} · ${e.base.totalPartidas.toLocaleString(LOCALE)} partidas`; t.title = e.base.nombre;
-    el.megaBtn.innerHTML = contenidoBoton('cambiar', 'Cambiar'); el.megaBtn.title = 'Cambiar o cargar Mega Database';
+    el.megaBtn.innerHTML = contenidoBoton('cambiar', 'Cambiar'); el.megaBtn.title = 'Cambiar o cargar base de datos';
   } else if (e.pendiente) {
-    t.className = 'banner-texto recortar azul'; t.textContent = `${e.nombre || 'MegaDatabase'} · pulsa «Permitir» para abrirla`; t.title = 'El navegador pide confirmar el acceso a los archivos de la base cada vez que abres la página.';
+    t.className = 'banner-texto recortar azul'; t.textContent = `${e.nombre || 'Base de datos'} · pulsa «Permitir» para abrirla`; t.title = 'El navegador pide confirmar el acceso a los archivos de la base cada vez que abres la página.';
     el.megaBtn.innerHTML = contenidoBoton('visto', 'Permitir'); el.megaBtn.title = '';
   } else if (e.error) {
-    t.className = 'banner-texto recortar error'; t.textContent = 'MegaDatabase no disponible'; t.title = e.error;
+    t.className = 'banner-texto recortar error'; t.textContent = 'Base de datos no disponible'; t.title = e.error;
     el.megaBtn.innerHTML = contenidoBoton('carpeta', 'Elegir'); el.megaBtn.title = '';
   } else {
-    t.className = 'banner-texto recortar suave'; t.textContent = 'MegaDatabase sin elegir'; t.title = '';
+    t.className = 'banner-texto recortar suave'; t.textContent = 'Base de datos sin elegir'; t.title = '';
     el.megaBtn.innerHTML = contenidoBoton('carpeta', 'Elegir'); el.megaBtn.title = '';
   }
 }
 /** Libro de aperturas: sin elegir, abierto, con error o a la espera de que el navegador deje volver a abrir sus archivos. */
 function pintarLibro() {
   const t = el.libroText, e = libro.estado;
+  mostrarAviso('libroBanner', e, e.libro);
   if (e.libro) {
     t.className = 'banner-texto recortar'; t.textContent = e.nombre; t.title = e.nombre;
     el.libroBtn.innerHTML = contenidoBoton('cambiar', 'Cambiar'); el.libroBtn.title = 'Cambiar o cargar PowerBook';
@@ -765,15 +773,15 @@ function pintarLibro() {
 el.megaBtn.addEventListener('click', async () => {
   el.megaBtn.disabled = true;
   try {
-    if (mega.estado.pendiente) { if (!await mega.pedirPermiso()) await informar('MegaDatabase', 'No se ha dado permiso para leer los archivos de la base.'); }
+    if (mega.estado.pendiente) { if (!await mega.pedirPermiso()) await informar('Base de datos', 'No se ha dado permiso para leer los archivos de la base.'); }
     else {
       if (!mega.estado.base && !mega.estado.local) {
-        await informar('Elegir la MegaDatabase', 'Se abrirá un cuadro para elegir el archivo principal de la base de ChessBase: termina en «.cbh» (formato clásico) o «.2cbh» (Mega Database 2027). '
+        await informar('Elegir la base de datos', 'Se abrirá un cuadro para elegir el archivo principal de la base: termina en «.cbh» (formato clásico) o «.2cbh» (formato nuevo). '
           + 'ChessRival localizará los archivos compañeros de esa misma carpeta.', 'Elegir archivo');
       }
       el.megaText.textContent = 'Comprobando la base…';
       const error = await mega.elegir();
-      if (error) await informar('MegaDatabase', error);
+      if (error) await informar('Base de datos', error);
     }
   } finally { el.megaBtn.disabled = false; pintarMega(); }
 });
@@ -784,7 +792,7 @@ el.libroBtn.addEventListener('click', async () => {
     if (libro.estado.pendiente) { if (!await libro.pedirPermiso()) await informar('Libro de aperturas', 'No se ha dado permiso para leer los archivos del libro.'); }
     else {
       if (!libro.estado.libro && !libro.estado.local) {
-        await informar('Elegir el libro de aperturas', 'Se abrirá un cuadro para elegir la carpeta donde guardas el libro de aperturas de ChessBase (por ejemplo, «PowerBook 2025»): la que contiene el archivo «.ctg». '
+        await informar('Elegir el libro de aperturas', 'Se abrirá un cuadro para elegir la carpeta donde guardas el libro de aperturas (por ejemplo, «PowerBook 2025»): la que contiene el archivo «.ctg». '
           + 'Entra en esa carpeta y pulsa «Seleccionar carpeta». ChessRival encontrará solo los archivos que necesita.', 'Elegir carpeta');
       }
       el.libroText.textContent = 'Comprobando el libro…';

@@ -1,4 +1,4 @@
-// Conectar una base o un libro de ChessBase eligiendo UNA carpeta. Es lo más sencillo que permite el navegador: no deja leer lo que el usuario no ha
+// Conectar una base o un libro eligiendo UNA carpeta. Es lo más sencillo que permite el navegador: no deja leer lo que el usuario no ha
 // elegido expresamente ni encontrar los archivos «hermanos» de uno elegido (el .cbg, .cbp y .cbt de un .cbh), pero con una carpeta elegida sí se
 // pueden leer todos sus archivos. El usuario solo tiene que llegar a la carpeta y pulsar «Seleccionar carpeta»: aquí se encuentra el archivo que
 // importa, aunque esté en una subcarpeta, y se cogen los demás por su nombre.
@@ -30,7 +30,7 @@ export async function elegirCarpetaDe({ id, principal, extensiones, nombre }) {
   await buscar(carpeta, principal, 0, hallados);
   if (!hallados.length) return { error: `En la carpeta «${carpeta.name}» no hay ningún archivo .${principal}. Elige la carpeta donde guardas ${nombre}.` };
 
-  // Si hay varios (varias bases en la misma carpeta), el más grande: la MegaDatabase.
+  // Si hay varios (varias bases en la misma carpeta), el más grande: la base de datos.
   let elegido = hallados[0];
   if (hallados.length > 1) {
     const tamaños = await Promise.all(hallados.map(async h => (await h.archivo.getFile()).size));

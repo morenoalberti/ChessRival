@@ -1,6 +1,6 @@
-"""Convierte una base de ChessBase (.2cbh o .cbh) en una base SQLite para consultas rápidas. La original solo se lee.
+"""Convierte una base de partidas (.2cbh o .cbh) en una base SQLite para consultas rápidas. La original solo se lee.
 
-    python tools/mega_a_sqlite.py "ruta/Mega Database 2027.2cbh" BaseDatos/MegaDatabase2027.sqlite [--limite N]
+    python tools/mega_a_sqlite.py "ruta/base.2cbh" BaseDatos/Basedatos.sqlite [--limite N]
 
 Las partidas salen de «cbtool pgn». Se excluyen las anteriores a 1900 (las de año desconocido se conservan).
 Se guarda la línea principal: sin comentarios, variantes ni signos de valoración.

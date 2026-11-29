@@ -70,14 +70,13 @@ svg.icono { display: inline-block; vertical-align: middle; fill: none; stroke: c
 #cargarBtn { margin-left: 8px; height: 34px; }
 
 /* ---------- Banners ---------- */
-.banners { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.banners { display: flex; gap: 12px; margin-bottom: 12px; }
 .banner {
   display: flex; align-items: center; background: #fff; border: 1.5px solid var(--azul); border-radius: 8px;
-  padding: 6px 10px; font-size: 13px; min-width: 0;
+  padding: 6px 10px; font-size: 13px; min-width: 0; flex: 1;
 }
-.banner:nth-child(1) { margin-right: 6px; }
-.banner:nth-child(2) { margin: 0 3px; }
-.banner:nth-child(3) { margin-left: 6px; }
+.banners[hidden], .banner[hidden] { display: none; }
+.cabecera .banner-cantidad { flex: 0 1 340px; height: 38px; margin-left: 12px; }
 .banner > img, .banner-icono { margin-right: 9px; flex: none; }
 .banner-icono { width: 24px; height: 24px; color: var(--azul); display: inline-flex; }
 .banner-icono svg { width: 24px; height: 24px; }
@@ -219,8 +218,7 @@ svg.icono { display: inline-block; vertical-align: middle; fill: none; stroke: c
 .dialogo-botones .btn { min-width: 100px; }
 
 @media (max-width: 900px) {
-  .banners { grid-template-columns: 1fr; row-gap: 6px; }
-  .banner:nth-child(n) { margin: 0; }
+  .banners { flex-direction: column; gap: 6px; }
   .aviso-demo { grid-template-columns: 48px minmax(0, 1fr); }
   .demo-fuente { max-width: min(100%, 310px); }
   .btn-demo-salir { grid-column: 2; justify-self: start; }
@@ -381,7 +379,7 @@ button.candidato:hover, button.candidato:focus-visible { background: #EAF1FF; ou
 }
 .cantidad-chip.pop { animation: chip-pop .28s cubic-bezier(.2, .9, .3, 1.4); }
 @keyframes chip-pop { 40% { transform: scale(1.18); } }
-@media (max-width: 1200px) { .cantidad-etiqueta { display: none; } }
+@media (max-width: 1200px) { .cantidad-etiqueta { display: none; } .cabecera .banner-cantidad { flex-basis: 230px; } }
 
 /* Caja de la URL: la cruz para borrar el texto aparece al pasar el ratón (o al escribir) cuando hay algo escrito */
 .url-caja { position: relative; }
@@ -452,9 +450,9 @@ button.candidato:hover, button.candidato:focus-visible { background: #EAF1FF; ou
   }
 @media (max-width: 560px) { .bienvenida-botones .btn { flex: 1 1 100%; } }
 
-/* Navegadores sin selector de carpetas: la MegaDatabase y el libro de aperturas no se pueden elegir, así que no se muestran */
+/* Navegadores sin selector de carpetas: la base de datos y el libro de aperturas no se pueden elegir, así que no se muestran */
 .sin-carpetas #megaBanner, .sin-carpetas #libroBanner { display: none; }
-.sin-carpetas .banners { grid-template-columns: 1fr; }
+.sin-carpetas .banners { display: none; }
 
 /* ---------- Móvil: la página ya no exige 760 px de ancho ---------- */
 @media (max-width: 760px) {
@@ -467,6 +465,7 @@ button.candidato:hover, button.candidato:focus-visible { background: #EAF1FF; ou
   .url-caja { flex: 1 1 0; min-width: 0; }
   #cargarBtn { margin-left: 0; padding: 6px 14px; }
   .banners { margin-bottom: 8px; }
+  .cabecera .banner-cantidad { flex: 1 1 100%; margin-left: 0; }
   .tarjetas { grid-template-columns: minmax(0, 1fr); }
   .scroll-tarjetas { overflow-y: visible; }
   .pie { justify-content: space-between; gap: 4px 12px; }

@@ -1,4 +1,4 @@
-// Las jugadas con figuritas (♘f3) en lugar de letras (Nf3), como en ChessBase.
+// Las jugadas con figuritas (♘f3) en lugar de letras (Nf3).
 const PIEZAS = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
 const RE_LETRA = /(?<=^|\.|\s|…)([KQRBN])(?=[a-h1-8x])|(?<==)([QRBN])/g;
 

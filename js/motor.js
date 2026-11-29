@@ -142,7 +142,7 @@ export class EvaluadorArbol {
   liberar() { this.liberado = true; this.motor?.cerrar(); this.motor = null; }
 }
 
-/** El símbolo de ventaja de ChessBase para una evaluación desde las blancas: «=», «⩲», «±», «+−» y sus contrarios. */
+/** El símbolo de ventaja para una evaluación desde las blancas: «=», «⩲», «±», «+−» y sus contrarios. */
 export function simbolo(cp) {
   const a = Math.abs(cp);
   if (a < 25) return '=';
