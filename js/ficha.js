@@ -29,6 +29,7 @@ import { abrirImportar } from './importar-dialogo.js';
 import { montarAccesoAhoraAjedrez } from './ahora-ajedrez.js';
 import * as mega from './mega.js';
 import { abrirAnalizar } from './analizar-dialogo.js';
+import { ES_TELEFONO } from './motor.js';
 import { abrirVisorEnPanel } from './ventana-visor.js';
 import { abrirConfigIa } from './ia-config-dialogo.js';
 import { cargarAjustes, guardarAjustes, configDe, estaLista, preguntar as preguntarIa, construirResumen, cobertura, paraMostrar } from './asistente.js';
@@ -74,7 +75,7 @@ let auditoria = { total: 0, validas: [], incidencias: [], duplicadas: [], sinFec
 
 async function iniciar() {
   const id = Number(new URLSearchParams(location.search).get('id'));
-  jugador = id ? await db.obtenerTarjeta(id).catch(() => null) : null;
+  jugador = id ? await leerConAviso(document.querySelector('.panel-ficha'), db.obtenerTarjeta(id).catch(() => null)) : null;
   if (!jugador) {
     document.body.innerHTML = '<div class="estado-vacio" style="min-height:100vh"><b>No se encuentra este jugador</b><p>Puede que se haya quitado de la lista.</p><a class="btn btn-primario" href="index.html">Volver a ChessRival</a></div>';
     return;
@@ -346,19 +347,27 @@ const ALCANCE_ESTUDIO = 'Todas las partidas';   // se estudian siempre todas las
 const visibles = () => filtrarEstudio(auditoria.validas);
 const apellido = () => nombreConTitulo({ name: jugador.name.split(',')[0].trim() || 'el jugador' }, tituloFide);
 
+/** Espera una lectura de la base del navegador; si tarda (pasa en algunos móviles), se explica en vez de dejar la pantalla vacía. */
+async function leerConAviso(panel, lectura) {
+  const aviso = setTimeout(() => mostrarCargando(panel, 'El navegador está tardando en leer los datos. Cierra las demás pestañas de ChessRival y recarga esta página.'), 8000);
+  try { return await lectura; } finally { clearTimeout(aviso); }
+}
+
 async function recargar() {
-  partidas = await listarPartidas(clave());
+  const panel = document.querySelector('.panel-ficha');
+  mostrarCargando(panel, 'Preparando…');
   try {
+    partidas = await leerConAviso(panel, listarPartidas(clave()));
     for (let i = 0; i < partidas.length; i += 25) {
       const texto = `Revisando partidas: ${Math.min(i + 25, partidas.length)} de ${partidas.length}…`;
-      mostrarCargando(document.querySelector('.panel-ficha'), texto);
+      mostrarCargando(panel, texto);
       for (const p of partidas.slice(i, i + 25)) inspeccionarPartida(p);
       await new Promise(r => setTimeout(r, 0));
     }
-  } finally { quitarCargando(document.querySelector('.panel-ficha')); }
-  auditoria = auditarPartidas(partidas, jugador);
-  jugadasAnalizadas = await leerJugadasAnalizadas(clave());
-  ultimoAnalisisInfo = await ultimoAnalisis(clave());
+    auditoria = auditarPartidas(partidas, jugador);
+    jugadasAnalizadas = await leerConAviso(panel, leerJugadasAnalizadas(clave()));
+    ultimoAnalisisInfo = await leerConAviso(panel, ultimoAnalisis(clave()));
+  } finally { quitarCargando(panel); }
   pintar();
 }
 
@@ -444,7 +453,9 @@ cuerpoTabla.addEventListener('mouseover', (e) => {
   if (p) mostrarVistaPrevia(p, tituloFide, e);
 });
 cuerpoTabla.addEventListener('mouseout', (e) => { const c = e.target.closest('.celda-partida'); if (c && !c.contains(e.relatedTarget)) ocultarVistaPrevia(); });
-cuerpoTabla.addEventListener('dblclick', (e) => { const f = e.target.closest('tr'); if (f) abrirVisor(partidas.find(x => x.id === Number(f.dataset.id))); });
+const abrirFila = (e) => { const f = e.target.closest('tr'); if (f) abrirVisor(partidas.find(x => x.id === Number(f.dataset.id))); };
+// En el teléfono basta un toque; con ratón, doble clic.
+cuerpoTabla.addEventListener(ES_TELEFONO ? 'click' : 'dblclick', abrirFila);
 window.addEventListener('scroll', ocultarVistaPrevia, true);
 
 function abrirVisor(partida) {

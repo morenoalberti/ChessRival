@@ -13,6 +13,7 @@ import { instalarFichaFide } from './ficha-fide-emergente.js';
 import { abrirRivales } from './rivales-dialogo.js';
 import { svgMiniElo, valoresDeHistorial } from './mini-elo.js';
 import { nombreConTitulo } from './nombre-jugador.js';
+import { ES_TELEFONO } from './motor.js';
 import { VERSION_TITULOS_FIDE, cambiosIdentidadFide, normalizarTitulosFide } from './titulos-fide.js';
 
 const LIMITE_TORNEOS = 6;
@@ -438,6 +439,8 @@ async function borrarTarjeta(j) {
 
 /** Abre la ficha en su propia pestaña (como la ventana de escritorio); si ya estaba abierta, se trae al frente. */
 function abrirFicha(j) {
+  // En el teléfono se abre en la misma pestaña: las pestañas acumuladas se estorban al leer los datos guardados.
+  if (ES_TELEFONO) { location.href = `ficha.html?id=${j.id}`; return; }
   const ventana = window.open(`ficha.html?id=${j.id}`, `ficha-${j.id}`);
   ventana?.focus();
   if (!ventana) informar('Ventana bloqueada', 'El navegador ha bloqueado la ficha. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.');
@@ -478,13 +481,17 @@ el.tarjetas.addEventListener('click', (e) => {
     if (ejemplo) location.href = `ficha.html?id=${ejemplo.id}`;
     return;
   }
-  if (!e.target.closest('.borrar')) return;
+  if (!e.target.closest('.borrar')) {
+    // En el teléfono basta un toque para abrir la ficha.
+    if (ES_TELEFONO && !e.target.closest('button, a')) { const f = jugadores.find(x => x.id === Number(d.dataset.id)); if (f) abrirFicha(f); }
+    return;
+  }
   const j = jugadores.find(x => x.id === Number(d.dataset.id));
   if (j) borrarTarjeta(j);
 });
 el.tarjetas.addEventListener('dblclick', (e) => {
   const d = e.target.closest('.tarjeta');
-  if (!d || e.target.closest('.borrar, .copiar-id') || d.dataset.demostracion === 'true') return;
+  if (ES_TELEFONO || !d || e.target.closest('.borrar, .copiar-id') || d.dataset.demostracion === 'true') return;
   const j = jugadores.find(x => x.id === Number(d.dataset.id));
   if (j) abrirFicha(j);
 });

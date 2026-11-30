@@ -1,0 +1,68 @@
+/* Ajustes para pantallas de teléfono. Se carga el último en la ficha y en el visor: nada de esto cambia el ordenador. */
+
+/* La lista de partidas de una posición cabe en la pantalla */
+.menu-partidas { min-width: min(400px, calc(100vw - 16px)); }
+
+@media (max-width: 760px) {
+  /* Nombres largos: en dos líneas en vez de cortados */
+  .ficha-id h1.recortar, .visor-jugador .recortar { white-space: normal; overflow-wrap: anywhere; }
+
+  /* Partidas: cada fila es una ficha con fecha, los dos jugadores, el resultado y la apertura */
+  .tabla-partidas, .tabla-partidas thead, .tabla-partidas tbody { display: block; }
+  .tabla-partidas thead tr { display: flex; flex-wrap: wrap; background: #1F4F9E; }
+  .tabla-partidas th { flex: 1 0 auto; padding: 0 3px; border-right: 0; font-size: 11.5px; }
+  .tabla-partidas th:nth-child(3), .tabla-partidas th:nth-child(5), .tabla-partidas th:nth-child(8), .tabla-partidas td:nth-child(8) { display: none; }
+  .tabla-partidas tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 46px; align-items: center; column-gap: 8px; padding: 7px 10px; border-bottom: 1px solid #DCE6F5; cursor: pointer; }
+  .tabla-partidas td { height: auto; max-width: none; min-width: 0; padding: 1px 0; border: 0; }
+  .tabla-partidas td:nth-child(1) { grid-area: 1 / 1 / 2 / 4; font-size: 11.5px; color: var(--texto-suave); }
+  .tabla-partidas td:nth-child(2) { grid-area: 2 / 1; }
+  .tabla-partidas td:nth-child(3) { grid-area: 2 / 2; text-align: right; color: var(--texto-suave); }
+  .tabla-partidas td:nth-child(4) { grid-area: 3 / 1; }
+  .tabla-partidas td:nth-child(5) { grid-area: 3 / 2; text-align: right; color: var(--texto-suave); }
+  .tabla-partidas td:nth-child(6) { grid-area: 2 / 3 / 4 / 4; font-size: 14px; }
+  .tabla-partidas td:nth-child(7) { grid-area: 4 / 1 / 5 / 4; font-size: 12px; color: var(--azul); }
+  .tabla-vacio { padding: 0 18px; }
+
+  /* Aperturas: más sitio para el nombre */
+  .aper-fila { grid-template-columns: minmax(0, 1fr) 54px 70px; gap: 6px; }
+  .aper-fila > :first-child { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .aper-cab { letter-spacing: 0; font-size: 9.5px; }
+
+  /* Árbol de aperturas */
+  .arbol { padding: 10px 8px; }
+  .arbol-cab, .arbol-linea-cab { flex-wrap: wrap; gap: 6px; }
+  .arbol-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .arbol-cabecera-filas, .arbol-fila { grid-template-columns: 5px 48px 64px minmax(0, 1fr) 38px 36px; }
+  .arbol-cabecera-filas { font-size: 11px; padding: 0 4px; }
+  .arbol-fila { padding-inline: 4px; }
+  .arbol-fila .jug { margin-left: 6px; font-size: 13px; }
+  .arbol-fila .suave { font-size: 11px; }
+  .arbol-fila .barra { margin-right: 4px; }
+  .arbol-fila .eval { padding-right: 0; }
+  .arbol-leyenda { font-size: 10px; }
+  .arbol-leyenda i:not(:first-child) { margin-left: 6px; }
+  .arbol-linea-cab b { flex-basis: 100%; }
+
+  /* ¿Qué debemos jugar?: las columnas no pueden ser más anchas que la pantalla */
+  .qj-dos, .qj-grid, .qj-tres { grid-template-columns: minmax(0, 1fr) !important; }
+  .qj-cuerpo { padding: 12px 10px; }
+  .qj-rec { padding: 10px 10px 10px 12px; }
+  .qj-rec-cab { flex-wrap: wrap; }
+  .qj-fila { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 70px; gap: 6px; }
+  .qj-caja { overflow-x: auto; }
+  .qj-pie, .qj-migas { flex-wrap: wrap; }
+  /* El tablero se ajusta al ancho del teléfono */
+  .qj-grid .tablero { --casilla: min(46px, calc((100vw - 100px) / 8)) !important; }
+  .qj-grid .tablero-fecha { --casilla: min(46px, calc((100vw - 100px) / 8)) !important; }
+
+  /* Entrenamiento: el título no queda debajo del botón de reiniciar */
+  #estudioEntrenamiento:has(> h2) > h2 { padding-right: 50px; }
+
+  /* Asistente de IA */
+  .ia-barra { flex-wrap: wrap; }
+  .ia-barra b { flex: 1 1 100%; }
+  .ia-form input { min-width: 0; }
+
+  /* Visor: los tres botones se reparten en las líneas que hagan falta */
+  .visor-botones-der { flex-wrap: wrap; }
+}

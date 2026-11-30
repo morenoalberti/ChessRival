@@ -76,6 +76,8 @@ export function abrirImportar(jugador) {
       </div>`;
 
     const $ = (s) => velo.querySelector(s);
+    // Los móviles no dejan elegir carpetas: solo quedan los archivos PGN y la base de datos.
+    if (typeof window.showDirectoryPicker !== 'function') for (const caja of velo.querySelectorAll('[data-fuente]')) caja.style.display = 'none';
     const pintarCargando = () => {
       const panel = $('.dialogo-importar');
       const activo = !cerrado && (ocupado || leyendo() || megaBuscando);

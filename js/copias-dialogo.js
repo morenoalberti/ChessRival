@@ -41,6 +41,9 @@ export async function abrirCopias() {
   if (!panel) return;
   const $ = s => panel.velo.querySelector(s);
   let elegido = null, idElegida = null, ocupado = false, enfocarArchivo = false, carpetaDestino = null;
+  // Los móviles no dejan elegir carpeta: la copia va a las descargas y el botón sobra.
+  const sinCarpetas = typeof window.showDirectoryPicker !== 'function' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (sinCarpetas) $('button[data-destino]').hidden = true;
   const estado = (texto, error = false) => { $('[data-estado]').textContent = texto; $('[data-estado]').classList.toggle('error', error); };
   function pintarDestino() {
     const nombre = nombreDestinoCopias(carpetaDestino);
@@ -129,7 +132,7 @@ export async function abrirCopias() {
     await cargar(); estado(carpetaDestino ? `Copia creada y guardada en «${nombreDestinoCopias(carpetaDestino)}».` : 'Copia creada y enviada a las descargas del navegador.');
   }));
   $('[data-actualizar]').addEventListener('click', () => ejecutar(cargar));
-  const cambiarCarpeta = () => ejecutar(async () => {
+  const cambiarCarpeta = () => !sinCarpetas && ejecutar(async () => {
     const carpeta = await elegirDestinoCopias(globalThis, carpetaDestino);
     if (!carpeta) return;
     carpetaDestino = carpeta; pintarDestino();

@@ -35,7 +35,15 @@ function abrir() {
   });
 }
 
-export const prom = (req) => new Promise((ok, mal) => { req.onsuccess = () => ok(req.result); req.onerror = () => mal(req.error); });
+// Una pestaña oculta que el móvil congela no debe retener la base: las demás se quedarían esperando.
+// Se cierra la conexión (las operaciones en marcha terminan antes) y se vuelve a abrir cuando haga falta.
+function soltarBase() { _db?.close(); _db = null; }
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener?.('pagehide', soltarBase);
+  document.addEventListener?.('freeze', soltarBase);
+}
+
+export const prom =(req) => new Promise((ok, mal) => { req.onsuccess = () => ok(req.result); req.onerror = () => mal(req.error); });
 
 export async function tx(almacenes, modo, fn) {
   const db = await abrir();
