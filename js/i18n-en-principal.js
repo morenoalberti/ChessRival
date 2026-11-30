@@ -27,7 +27,7 @@ export const exactas = {
   'No': 'No',
 
   // Página principal
-  'Pega el enlace de un torneo público': 'Paste the link to a public tournament',
+  'Conoce las debilidades de tu rival': "Know your opponent's weaknesses",
   'Jugadores a cargar': 'Players to load',
   'Aquí aparecerán las tarjetas de los primeros de cada torneo.': 'The cards of the top players of each tournament will appear here.',
   'Comprobando red...': 'Checking network...',

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile, access } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import worker, { datosDePerfil } from '../src/index.js';
@@ -22,9 +23,22 @@ await test('La foto usa el servidor de la web y no necesita Cloudflare cuando fu
     return new Response('foto de Diego', { headers: { 'content-type': 'image/jpeg' } });
   };
   try {
-    const foto = await descargarImagenJugador('2256657', 'https://proxy.test');
+    const foto = await descargarImagenJugador('2020009', 'https://proxy.test');
     assert.equal(await foto.text(), 'foto de Diego');
-    assert.deepEqual(urls, ['/api/fide/foto?id=2256657']);
+    assert.deepEqual(urls, ['/api/fide/foto?id=2020009']);
+  } finally { globalThis.fetch = original; }
+});
+
+await test('Las fotos incluidas se cargan como archivo, sin servidor Python', async () => {
+  const original = globalThis.fetch, urls = [];
+  globalThis.fetch = async url => { urls.push(url); return new Response('copia', { headers: { 'content-type': 'image/jpeg' } }); };
+  try {
+    for (const { idFide: id } of JSON.parse(await readFile(new URL('../../assets/fotos-fide/fuentes.json', import.meta.url), 'utf8'))) {
+      urls.length = 0;
+      await descargarImagenJugador(String(id), 'https://proxy.test');
+      assert.deepEqual(urls, [`assets/fotos-fide/${id}.jpg`]);
+      await access(new URL(`../../assets/fotos-fide/${id}.jpg`, import.meta.url));
+    }
   } finally { globalThis.fetch = original; }
 });
 
@@ -38,8 +52,8 @@ await test('Si Render falla o no tiene la foto, se intenta Cloudflare', async ()
         return urls.length === 1 ? new Response('<html>Sin imagen</html>', { status: estado, headers: { 'content-type': 'text/html' } })
           : new Response('foto alternativa', { headers: { 'content-type': 'image/webp' } });
       };
-      assert.equal(await (await descargarImagenJugador('2256657', 'https://proxy.test')).text(), 'foto alternativa');
-      assert.deepEqual(urls, ['/api/fide/foto?id=2256657', 'https://proxy.test/api/fide/foto?id=2256657']);
+      assert.equal(await (await descargarImagenJugador('2020009', 'https://proxy.test')).text(), 'foto alternativa');
+      assert.deepEqual(urls, ['/api/fide/foto?id=2020009', 'https://proxy.test/api/fide/foto?id=2020009']);
     }
   } finally { globalThis.fetch = original; }
 });
@@ -48,9 +62,9 @@ await test('La ausencia confirmada se distingue del fallo temporal de las fuente
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async () => new Response('Sin foto', { status: 404 });
-    assert.equal(await descargarImagenJugador('2256657', 'https://proxy.test'), null);
+    assert.equal(await descargarImagenJugador('2020009', 'https://proxy.test'), null);
     globalThis.fetch = async url => new Response('Error', { status: String(url).startsWith('/') ? 503 : 404 });
-    await assert.rejects(descargarImagenJugador('2256657', 'https://proxy.test'), /Error 503/);
+    await assert.rejects(descargarImagenJugador('2020009', 'https://proxy.test'), /Error 503/);
   } finally { globalThis.fetch = original; }
 });
 

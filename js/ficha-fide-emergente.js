@@ -1,13 +1,13 @@
 import { estadisticasFide, historialElo } from './fuentes.js';
 import { PROXY_URL } from './config.js';
-import { rutaFotoFide } from './foto-fuentes.js';
+import { rutaFotoFide, rutaFotoWeb } from './foto-fuentes.js';
 import { svg } from './iconos.js';
 import { htmlFichaFide, posicionFichaFide } from './ficha-fide-datos.js';
 import { montarGraficoElo } from './grafico-elo.js';
 import { completarConHistorial } from './fide-historial-datos.js';
 
 /** Una ficha flotante compartida por todas las tarjetas. Las respuestas tardías nunca vuelven a abrirla. */
-export function instalarFichaFide(contenedor, obtenerJugador, { cargar = estadisticasFide, cargarHistorial = historialElo, foto = j => j.photo || (j.fideId ? rutaFotoFide(j.fideId) : '') } = {}) {
+export function instalarFichaFide(contenedor, obtenerJugador, { cargar = estadisticasFide, cargarHistorial = historialElo, foto = j => j.photo || (j.fideId ? rutaFotoWeb(j.fideId) : '') } = {}) {
   const ficha = document.createElement('section');
   ficha.className = 'fide-emergente'; ficha.id = 'ficha-fide-emergente'; ficha.hidden = true;
   ficha.setAttribute('role', 'region'); ficha.setAttribute('aria-label', 'Ficha FIDE del jugador');

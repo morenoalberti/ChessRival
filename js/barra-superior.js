@@ -9,8 +9,7 @@ import { iniciarCopiasAutomaticas } from './copias.js';
 
 const barra = document.createElement('header');
 barra.className = 'barra-superior';
-barra.innerHTML = `<span class="barra-marca"><img src="assets/icon.png" alt="" width="21" height="21">ChessRival 1.0</span>
-  <nav aria-label="Opciones de la aplicación">
+barra.innerHTML = `<nav aria-label="Opciones de la aplicación">
     <span class="idiomas" role="group" aria-label="Idioma">
     ${botonesIdioma}
     </span>

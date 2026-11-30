@@ -1,15 +1,12 @@
 /* Barra y utilidades: misma paleta y mismos cuadros de diálogo que el resto de la aplicación. */
-.barra-superior { display: flex; align-items: center; justify-content: space-between; min-height: 34px; flex: none; padding: 0 12px; gap: 12px; }
-.barra-marca { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
-.barra-marca img { border-radius: 5px; }
+.barra-superior { display: flex; align-items: center; justify-content: flex-end; min-height: 34px; flex: none; padding: 0 12px; gap: 12px; }
 .barra-superior nav { display: flex; align-items: center; gap: 4px; }
 .barra-superior button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--azul); cursor: pointer; }
 .barra-superior button:hover { background: #EAF1FF; }
 .ficha > .barra-superior, .visor > .barra-superior { margin: -8px -8px 8px; }
-/* Móvil: sin el nombre, la barra con las banderas cabe en pantallas estrechas */
+/* Móvil: menos margen para que la barra con las banderas quepa en pantallas estrechas */
 @media (max-width: 520px) {
-  .barra-marca { display: none; }
-  .barra-superior { justify-content: flex-end; padding: 0 6px; }
+  .barra-superior { padding: 0 6px; }
 }
 .utilidad-panel { width: 800px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; }
 .utilidad-panel .dialogo-cab { flex: none; gap: 10px; }

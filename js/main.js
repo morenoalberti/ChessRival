@@ -295,7 +295,7 @@ async function cargarVista() {
   pintarTarjetas(lista);
 
   if (pestanas.every(p => p.contador === 0)) {
-    el.subtitulo.textContent = 'Pega el enlace de un torneo público';
+    el.subtitulo.textContent = 'Conoce las debilidades de tu rival';
     mostrarBienvenida();
     el.pie.textContent = '';
     return;
