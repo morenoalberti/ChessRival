@@ -16,5 +16,5 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowSt
   -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 15)
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Settings $settings `
-  -Principal $principal -Description 'Descarga los nuevos boletines TWIC, actualiza la base personal y sincroniza los fragmentos protegidos en Cloudflare R2.' -Force | Out-Null
+  -Principal $principal -Description 'Descarga los nuevos boletines TWIC y actualiza la base local. La web se actualiza sola en Cloudflare.' -Force | Out-Null
 Get-ScheduledTask -TaskName $taskName | Select-Object TaskName,State

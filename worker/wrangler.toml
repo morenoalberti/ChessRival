@@ -15,3 +15,16 @@ ORIGENES_PERMITIDOS = "*"
 [[r2_buckets]]
 binding = "CHESSRIVAL_BASES"
 bucket_name = "chessrival-bases"
+
+# Actualización semanal de partidas TWIC (src/twic.js). TWIC sale los lunes; el viernes se repasa.
+# Las horas son UTC.
+[triggers]
+crons = ["0 9 * * TUE,FRI"]
+
+[[durable_objects.bindings]]
+name = "TWIC"
+class_name = "ActualizadorTwic"
+
+[[migrations]]
+tag = "twic-v1"
+new_sqlite_classes = ["ActualizadorTwic"]

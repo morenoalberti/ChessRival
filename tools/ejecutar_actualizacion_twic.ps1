@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿# Actualiza solo la base local de este equipo. La web se actualiza sola en Cloudflare (worker/src/twic.js).
+$ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $pythonExe = (Get-Command python.exe -ErrorAction Stop).Source
 $updater = Join-Path $PSScriptRoot 'actualizar_twic.py'
@@ -11,7 +12,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 # Windows PowerShell trata cada línea de stderr como un error: no debe cortar la ejecución ni perderse del registro.
 $ErrorActionPreference = 'Continue'
 Set-Location -LiteralPath $projectRoot
-& $pythonExe -u $updater $database --auto --subir-cloudflare 2>&1 |
+& $pythonExe -u $updater $database --auto 2>&1 |
   ForEach-Object { "$_" } | Out-File -LiteralPath $logPath -Append -Encoding utf8
 $codigo = $LASTEXITCODE
 "=== Fin $(Get-Date -Format 'HH:mm:ss'), código $codigo ===" | Add-Content -LiteralPath $logPath -Encoding UTF8

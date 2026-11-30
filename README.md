@@ -81,6 +81,12 @@ El botón «Posibles rivales» está siempre visible y sirve para torneos suizos
 
 El Worker lee las rondas (`/api/torneo/rondas`) y el navegador las sortea en segundo plano con [bbpPairings](js/vendor/bbp/LEEME.md) compilado a WebAssembly (`js/emparejamientos.js`): hasta 1000 sorteos o 15 segundos. Los porcentajes dependen de supuestos sobre las ausencias (anunciadas: seguras; quien no ha jugado ninguna ronda, 95 %; quien faltó a la última, 20 %; el resto, 4 %) y los resultados pendientes se simulan según el Elo. Se supone un suizo holandés sin ajustes manuales del árbitro. Al publicar cambios en la lectura de rondas hay que ejecutar `npm run deploy` en `worker/`.
 
+## Partidas nuevas cada semana
+
+La web se actualiza sola en Cloudflare, sin claves ni equipos encendidos: los martes y viernes a las 9:00 UTC el Worker descarga los boletines TWIC nuevos y los añade a R2 (`worker/src/twic.js`). El estado se consulta en `/api/twic/estado`.
+
+La base local `BaseDatos/Basedatos.sqlite` es aparte: la actualiza `tools/actualizar_twic.py` mediante la tarea de Windows que crea `tools/programar_actualizacion_twic.ps1`. `--subir-cloudflare` queda solo para reparar R2 a mano.
+
 ## Idiomas
 
 Las banderas de la barra superior cambian el idioma (español o inglés) al instante, sin recargar, y la elección se recuerda. El texto de la aplicación está escrito en español y `js/i18n.js` lo traduce al mostrarlo con los diccionarios `js/i18n-en-*.js` (frases exactas y plantillas con huecos `{}`). Las frases que se componen por trozos (preparación, conclusiones del visor) llaman a `t()` al construirse. Para encontrar textos sin traducir, ejecuta `textosSinTraducir()` en la consola del navegador con el inglés activado.

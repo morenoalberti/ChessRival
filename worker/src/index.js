@@ -9,6 +9,7 @@
 //   GET /api/fide/estadisticas?id=…  → { titulo, edad, bloques: [{ titulo, elo, blancas, negras }] }
 //   GET /api/fide/historial?id=…     → [{ fecha: 'AAAA-MM', standard, rapid, blitz }]
 //   GET /api/fide/foto?id=…      → la imagen del perfil de la FIDE (404 si no tiene)
+//   GET /api/twic/estado         → cómo va la actualización semanal de partidas (src/twic.js)
 import { parse } from 'node-html-parser';
 import { normalizarTitulosFide } from '../../js/titulos-fide.js';
 
@@ -1031,7 +1032,17 @@ async function modelosIa(proveedor, request) {
 
 // ---------- Enrutado ----------
 
+export { ActualizadorTwic } from './twic.js';
+
+/** El único objeto que actualiza los boletines TWIC. */
+const actualizadorTwic = (env, ruta) => env.TWIC.get(env.TWIC.idFromName('twic')).fetch(`https://twic${ruta}`);
+
 export default {
+  /** Disparo programado (ver wrangler.toml): busca boletines nuevos. */
+  async scheduled(evento, env, ctx) {
+    ctx.waitUntil(actualizadorTwic(env, '/comprobar'));
+  },
+
   async fetch(request, env) {
     const cors = cabecerasCors(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -1061,6 +1072,8 @@ export default {
         case '/api/mega/buscar': return json(await buscarMegaRemota(request, env, {
           nombre: p.get('nombre') ?? '', fide: p.get('fide') ?? '', elo: p.get('elo') ?? '0'
         }), cors, { 'Cache-Control': 'public, max-age=86400' });
+        case '/api/twic/estado':
+          return json(await (await actualizadorTwic(env, '/estado')).json(), cors, { 'Cache-Control': 'no-store' });
         case '/api/libro/estado': {
           const obj = await objetoR2(env, 'manifest.json');
           if (!obj) return json({ disponible: false }, cors, { 'Cache-Control': 'public, max-age=300' });
