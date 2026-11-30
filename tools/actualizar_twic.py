@@ -274,7 +274,7 @@ def actualizar_sidecar(issue: int, path: Path, root: Path) -> set[int]:
     return set(changed)
 
 
-def subir_sidecars(root: Path, db: sqlite3.Connection, changed: set[int]) -> None:
+def subir_sidecars(root: Path, db: sqlite3.Connection, changed: set[int], procesados: set[int]) -> None:
     worker_root = Path(__file__).resolve().parents[1] / "worker"
     wrangler = worker_root / "node_modules" / "wrangler" / "bin" / "wrangler.js"
     if not wrangler.is_file():
@@ -294,7 +294,9 @@ def subir_sidecars(root: Path, db: sqlite3.Connection, changed: set[int]) -> Non
     if uploaded_issue >= manifest["ultimaEdicion"]:
         print("Cloudflare TWIC ya está sincronizado.", flush=True)
         return
-    if uploaded_issue and changed:
+    # Si quedó sin subir algún boletín de una ejecución anterior, «changed» no lo cubre: se sube todo.
+    pendientes = {n for n in manifest["boletines"] if n > uploaded_issue}
+    if uploaded_issue and changed and pendientes <= procesados:
         upload_shards = sorted(changed)
     else:
         upload_shards = sorted(int(p.stem.split(".")[0], 16) for p in sidecar_dir.glob("*.json.gz"))
@@ -372,11 +374,13 @@ def main() -> None:
     changed_shards: set[int] = set()
     for issue, path in imports:
         print(f"TWIC {issue}: leyendo {path.name}…", flush=True)
-        results.append(importar_issue(conn, issue, path))
+        # Primero los fragmentos (repetirlos no duplica nada): así un fallo no deja un boletín
+        # registrado en la base y ausente de la web.
         changed_shards.update(actualizar_sidecar(issue, path, base.parent))
+        results.append(importar_issue(conn, issue, path))
         print(json.dumps(results[-1], ensure_ascii=False), flush=True)
     if args.subir_cloudflare:
-        subir_sidecars(base.parent, conn, changed_shards)
+        subir_sidecars(base.parent, conn, changed_shards, {issue for issue, _ in imports})
     conn.close()
     if not results:
         print("La base ya está al día con el último boletín disponible.")
