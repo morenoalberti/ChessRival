@@ -154,6 +154,7 @@ export const exactas = {
 
   // Indicador de carga
   'El navegador está tardando en leer los datos. Cierra las demás pestañas de ChessRival y recarga esta página.': 'The browser is taking a long time to read the data. Close the other ChessRival tabs and reload this page.',
+  'En el móvil solo se analizan las 10 partidas más recientes.': 'On a phone only the 10 most recent games are analysed.',
   'Preparando…': 'Preparing…',
   "Libro de aperturas no disponible": "Opening book not available",
   "Comprobando el libro…": "Checking the book…",

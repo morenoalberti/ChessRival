@@ -3,11 +3,24 @@
 import { contenidoBoton } from './iconos.js';
 import { leerAjuste, guardarAjuste } from './db.js';
 import { claveJugador, listarPartidas, partidasAnalizadas, guardarAnalisis } from './db-partidas.js';
-import { MotorUci, NOMBRE_MOTOR, PARALELO } from './motor.js';
+import { MotorUci, NOMBRE_MOTOR, PARALELO, ES_TELEFONO } from './motor.js';
 import { analizarPartida } from './analizador.js';
 import { nombreConTitulo } from './nombre-jugador.js';
 
 const OPCIONES = [30, 50, 75, 100, 150, 200, 300, 500, 1000];
+// En un teléfono (no en tabletas) el motor es lento: solo se analizan las partidas más recientes.
+const RECIENTES_TELEFONO = 10;
+const AVISO_TELEFONO = 'En el móvil solo se analizan las 10 partidas más recientes.';
+/** Las cantidades que se pueden elegir según las partidas pendientes; en el teléfono sale elegida la mayor. */
+function opcionesCantidad(pendientes) {
+  const valores = [...(ES_TELEFONO ? [5] : OPCIONES).filter(n => n < pendientes), pendientes];
+  return valores.map(n => `<option value="${n}"${ES_TELEFONO && n === pendientes ? ' selected' : ''}>${n === pendientes ? `Todas (${n})` : `${n} partidas`}</option>`).join('');
+}
+/** De la más reciente a la más antigua (las que no tienen fecha, al final). */
+const masRecientes = (partidas) => {
+  const fecha = (p) => (!p.fecha || p.fecha.startsWith('????') ? '' : p.fecha.replace(/\?/g, '0'));
+  return partidas.slice().sort((a, b) => fecha(b).localeCompare(fecha(a)) || b.id - a.id);
+};
 const PROFUNDIDADES = [12, 14, 16, 18, 20, 22, 24];
 const RECOMENDADA = 18;       // con menos, el motor pasa por alto errores tácticos y las debilidades que salen no son fiables
 const SEGUNDOS_INICIAL = 45 / PARALELO;       // por partida, si todavía no hay ninguna medida (con la última medida se afina el cálculo)
@@ -51,6 +64,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
           <p class="importar-intro" data-descripcion>Preparando…</p>
           <div class="analizar-seleccion" data-seleccion hidden>
             <div class="suave" data-pendientes></div>
+            ${ES_TELEFONO ? `<div class="suave"><b>${AVISO_TELEFONO}</b></div>` : ''}
             <div class="analizar-controles">
               <label>Partidas a analizar:</label><select data-cantidad></select>
               <label>Profundidad del motor:</label><select data-profundidad title="Cuántas jugadas por delante mira Stockfish. Más profundidad es más preciso, pero tarda mucho más."></select>
@@ -110,11 +124,13 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       const partidas = muestra ?? await listarPartidas(clave);
       const hechas = await partidasAnalizadas(clave, { estudio: true });
       const todasHechas = await partidasAnalizadas(clave);
-      const elegibles = partidas.filter(p => p.puntos !== null && (muestra || p.ritmo === 1));
+      const terminadas = masRecientes(partidas.filter(p => p.puntos !== null && (muestra || p.ritmo === 1)));
+      // En el teléfono, las ya analizadas cuentan dentro de las recientes: no se sigue con las antiguas.
+      const elegibles = ES_TELEFONO ? terminadas.slice(0, RECIENTES_TELEFONO) : terminadas;
       const actualizarPendientes = () => {
         const omitir = $('[data-revisar]').checked ? hechas : todasHechas;
         pendientes = elegibles.filter(p => !omitir.has(p.id));
-        $('[data-cantidad]').innerHTML = [...OPCIONES.filter(n => n < pendientes.length).map(n => `<option value="${n}">${n} partidas</option>`), `<option value="${pendientes.length}">Todas (${pendientes.length})</option>`].join('');
+        $('[data-cantidad]').innerHTML = opcionesCantidad(pendientes.length);
         $('[data-pendientes]').textContent = `Hay ${pendientes.length} ${pendientes.length === 1 ? 'partida pendiente' : 'partidas pendientes'} en la muestra seleccionada.`;
         $('[data-iniciar]').disabled = !pendientes.length;
         actualizarTiempo();
@@ -124,7 +140,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       if (!partidas.length) { sinPartidas(); return; }
       if (!pendientes.length) {
         $('[data-descripcion]').textContent = 'No queda nada por analizar.';
-        $('[data-estado]').textContent = 'Las partidas terminadas de esta muestra ya tienen el análisis del estudio actualizado.';
+        $('[data-estado]').textContent = ES_TELEFONO ? AVISO_TELEFONO : 'Las partidas terminadas de esta muestra ya tienen el análisis del estudio actualizado.';
         terminar();
         return;
       }
@@ -135,8 +151,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       const guardada = parseInt(await leerAjuste('analisis_profundidad', ''), 10);
 
       $('[data-profundidad]').innerHTML = PROFUNDIDADES.map(n => `<option value="${n}" ${n === (PROFUNDIDADES.includes(guardada) ? guardada : RECOMENDADA) ? 'selected' : ''}>${n === RECOMENDADA ? `${n} (recomendada)` : n === 12 ? `${n} (rápida, menos fiable)` : n}</option>`).join('');
-      $('[data-cantidad]').innerHTML = [...OPCIONES.filter(n => n < pendientes.length).map(n => `<option value="${n}">${n} partidas</option>`),
-        `<option value="${pendientes.length}">Todas (${pendientes.length})</option>`].join('');
+      $('[data-cantidad]').innerHTML = opcionesCantidad(pendientes.length);
       $('[data-descripcion]').textContent = texto();
       $('[data-estado]').textContent = '';
       $('[data-pendientes]').textContent = `Hay ${pendientes.length} ${pendientes.length === 1 ? 'partida pendiente' : 'partidas pendientes'} de analizar.`;

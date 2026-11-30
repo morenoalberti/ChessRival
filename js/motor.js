@@ -6,6 +6,9 @@ export const NOMBRE_MOTOR = 'Stockfish 19 lite';
 // En móviles y tabletas la memoria es escasa: con muchas copias el navegador cierra el motor y el análisis no termina.
 const MOVIL = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent ?? '')
   || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent ?? ''));
+// Teléfono, no tableta: «Mobile» en Android solo lo llevan los teléfonos; con «Ver como ordenador» delata la pantalla táctil estrecha.
+export const ES_TELEFONO = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent ?? '')
+  || (globalThis.matchMedia?.('(pointer: coarse)').matches === true && Math.min(globalThis.screen?.width ?? Infinity, globalThis.screen?.height ?? Infinity) < 600);
 /** Copias del motor que analizan partidas a la vez: los núcleos del equipo menos dos, para que la página siga fluida. */
 export const PARALELO = Math.max(1, Math.min(MOVIL ? 2 : 6, (navigator.hardwareConcurrency ?? 4) - 2));
 

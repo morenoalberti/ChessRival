@@ -1193,6 +1193,7 @@ export default {
 "12d9jp1": "Non conclusa",
 "1jjxd84": "Evento sconosciuto",
 "1j6tgyp": "Il browser impiega molto a leggere i dati. Chiudi le altre schede di ChessRival e ricarica questa pagina.",
+"z021uf": "Sul telefono si analizzano solo le 10 partite più recenti.",
 "703497": "Preparazione…",
 "1qfhehr": "Libro delle aperture non disponibile",
 "adbjqi": "Controllo del libro…",
