@@ -2,8 +2,7 @@
 // resaltarla (con su flecha), la casilla elegida y las casillas a las que puede ir. Las casillas se nombran como en ajedrez («e4»).
 // Con «interactivo» admite clics y arrastrar piezas.
 import { textoFechaPartida, textoFechasPartidas } from './fecha-partida.js';
-const CLARA = '#EEEED2', OSCURA = '#769656';
-const NS = 'http://www.w3.org/2000/svg';
+import { lienzoPieza, pintarFondoTablero } from './lienzos.js';
 
 export class Tablero {
   constructor(contenedor, { casilla = 34, etiquetas = false, interactivo = false, partida = null, partidas = null, fechaEn = contenedor } = {}) {
@@ -31,6 +30,20 @@ export class Tablero {
     this.casillaPx = px;
     this.raiz.style.setProperty('--casilla', `${px}px`);
     this.fecha.style.setProperty('--casilla', `${px}px`);
+    this._pintarFondo();
+  }
+
+  /** El fondo va en un lienzo detrás de las casillas (ver lienzos.js): el modo oscuro del móvil no lo recolorea. */
+  _pintarFondo() {
+    if (!this.fondo || !this.casillas.size) return;
+    pintarFondoTablero(this.fondo, [...this.casillas.values()].map((e, i) => {
+      const nombre = e.dataset.casilla;
+      return {
+        oscura: (nombre.charCodeAt(0) - 97 + Number(nombre[1]) - 1) % 2 === 0,
+        numero: this.etiquetas && i % 8 === 0 ? nombre[1] : '', letra: this.etiquetas && i >= 56 ? nombre[0] : '',
+        resaltada: e.classList.contains('resaltada'), elegida: e.classList.contains('elegida')
+      };
+    }), this.casillaPx);
   }
 
   ponerPartidas(partidas) { this.fecha.textContent = textoFechasPartidas(partidas); }
@@ -38,27 +51,25 @@ export class Tablero {
   _construir(girado) {
     this.raiz.innerHTML = '';
     this.casillas.clear();
+    this.fondo = document.createElement('canvas');
+    this.fondo.className = 'tablero-fondo';
+    this.fondo.setAttribute('aria-hidden', 'true');
+    this.raiz.appendChild(this.fondo);
     for (let f = 0; f < 8; f++) {
       for (let c = 0; c < 8; c++) {
         const columna = girado ? 7 - c : c, fila = girado ? f : 7 - f;      // fila 0 = primera fila
         const nombre = 'abcdefgh'[columna] + (fila + 1);
-        const oscura = (columna + fila) % 2 === 0;
         const e = document.createElement('div');
         e.className = 'tablero-casilla';
         e.dataset.casilla = nombre;
-        e.style.background = oscura ? OSCURA : CLARA;
-        if (this.etiquetas) {
-          const color = oscura ? CLARA : OSCURA;
-          if (c === 0) e.insertAdjacentHTML('beforeend', `<span class="tablero-num" style="color:${color}">${fila + 1}</span>`);
-          if (f === 7) e.insertAdjacentHTML('beforeend', `<span class="tablero-letra" style="color:${color}">${'abcdefgh'[columna]}</span>`);
-        }
         this.raiz.appendChild(e);
         this.casillas.set(nombre, e);
       }
     }
-    this.flecha = document.createElementNS(NS, 'svg');
-    this.flecha.setAttribute('class', 'tablero-flecha');
-    this.flecha.setAttribute('viewBox', '0 0 8 8');
+    this.flecha = document.createElement('canvas');
+    this.flecha.className = 'tablero-flecha';
+    this.flecha.setAttribute('aria-hidden', 'true');
+    this.flecha.width = this.flecha.height = 640;
     this.raiz.appendChild(this.flecha);
     this.girado = girado;
   }
@@ -87,8 +98,8 @@ export class Tablero {
       const clave = piezas.get(nombre) ?? '';
       if (e.dataset.pieza !== clave) {
         e.dataset.pieza = clave;
-        e.querySelector('img')?.remove();
-        if (clave) e.insertAdjacentHTML('afterbegin', `<img src="assets/Piezas/${clave}.png" alt="" draggable="false">`);
+        e.querySelector('.tablero-pieza')?.remove();
+        if (clave) e.prepend(lienzoPieza(clave));
       }
       e.classList.toggle('resaltada', nombre === desde || nombre === hasta);
       e.classList.toggle('elegida', nombre === seleccion);
@@ -96,10 +107,12 @@ export class Tablero {
       if (marcas.has(nombre)) e.insertAdjacentHTML('beforeend', `<i class="tablero-destino ${clave ? 'captura' : ''}"></i>`);
     }
 
+    this._pintarFondo();
+
     // La pieza que se ha movido se desliza desde su casilla anterior (solo si el usuario no tiene activado «reducir movimiento»).
     if (animacion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const origen = this.casillas.get(animacion.de), destino = this.casillas.get(animacion.a);
-      const img = destino?.querySelector('img');
+      const img = destino?.querySelector('.tablero-pieza');
       if (origen && img && img.animate) {
         const o = origen.getBoundingClientRect(), d = destino.getBoundingClientRect();
         img.style.position = 'relative'; img.style.zIndex = '3';
@@ -108,7 +121,8 @@ export class Tablero {
     }
 
     // Flecha de la última jugada.
-    this.flecha.innerHTML = '';
+    const g = this.flecha.getContext('2d');
+    g?.clearRect(0, 0, this.flecha.width, this.flecha.height);
     if (this.etiquetas && desde && hasta && desde !== hasta) {
       const [x0, y0] = this._centro(desde), [x1, y1] = this._centro(hasta);
       const dx = x1 - x0, dy = y1 - y0, largo = Math.hypot(dx, dy), ux = dx / largo, uy = dy / largo, nx = -uy, ny = ux;
@@ -116,10 +130,13 @@ export class Tablero {
       const ix = x0 + ux * 0.18, iy = y0 + uy * 0.18, bx = x1 - ux * cabeza, by = y1 - uy * cabeza;
       const pts = [[ix + nx * grosor / 2, iy + ny * grosor / 2], [bx + nx * grosor / 2, by + ny * grosor / 2], [bx + nx * ancho / 2, by + ny * ancho / 2],
         [x1, y1], [bx - nx * ancho / 2, by - ny * ancho / 2], [bx - nx * grosor / 2, by - ny * grosor / 2], [ix - nx * grosor / 2, iy - ny * grosor / 2]];
-      const poli = document.createElementNS(NS, 'polygon');
-      poli.setAttribute('points', pts.map(p => p.join(',')).join(' '));
-      poli.setAttribute('fill', 'rgba(232, 122, 0, .8)');
-      this.flecha.appendChild(poli);
+      if (!g) return;
+      const u = this.flecha.width / 8;
+      g.beginPath();
+      pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * u, y * u));
+      g.closePath();
+      g.fillStyle = 'rgba(232, 122, 0, .8)';
+      g.fill();
     }
   }
 
@@ -155,11 +172,10 @@ export class Tablero {
       if (!fantasma) {
         // Hasta que el ratón se mueve unos píxeles es un clic; solo se arrastra una pieza que pueda moverse.
         if (Math.abs(e.clientX - inicio.x) < 4 && Math.abs(e.clientY - inicio.y) < 4) return;
-        const img = this.casillas.get(origen)?.querySelector('img');
+        const img = this.casillas.get(origen)?.querySelector('.tablero-pieza');
         if (!this.puedeArrastrar(origen) || !img) { origen = null; return; }
         imagen = img; img.style.opacity = '.35';
-        fantasma = img.cloneNode();
-        fantasma.className = 'tablero-fantasma';
+        fantasma = lienzoPieza(this.casillas.get(origen).dataset.pieza, 'tablero-fantasma');
         fantasma.style.width = fantasma.style.height = `${this.raiz.getBoundingClientRect().width / 8}px`;
         document.body.appendChild(fantasma);
         this.raiz.style.cursor = 'grabbing';

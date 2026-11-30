@@ -13,6 +13,11 @@
 }
 
 * { box-sizing: border-box; }
+/* La web tiene sus propios colores: el navegador no debe oscurecerlos por su cuenta (los móviles que lo hacen igualmente
+   no tocan los lienzos de tableros y marcas, ver js/lienzos.js) */
+:root { color-scheme: only light; }
+.con-lienzo:is(.punto-color, .qj-ficha, .ficha-color, .estudio-color) { position: relative; background: transparent !important; border-color: transparent !important; transition: none !important; }
+.con-lienzo:is(.punto-color, .qj-ficha, .ficha-color, .estudio-color) > canvas { position: absolute; pointer-events: none; }
 
 html, body { height: 100%; margin: 0; }
 

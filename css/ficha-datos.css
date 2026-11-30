@@ -151,7 +151,9 @@
 /* Tablero */
 .tablero { display: grid; grid-template-columns: repeat(8, var(--casilla)); grid-auto-rows: var(--casilla); border: 1.5px solid #4A5568; width: max-content; user-select: none; }
 .tablero-casilla { position: relative; }
-.tablero-casilla img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Fondo y piezas en lienzos (js/lienzos.js): el modo oscuro del móvil no los recolorea */
+.tablero-fondo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tablero-pieza { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* Lista de partidas de una posición */
 .menu-partidas { position: absolute; z-index: 60; min-width: 400px; max-width: calc(100vw - 16px); padding: 8px; border: 1.5px solid var(--azul); border-radius: 12px;
@@ -225,13 +227,7 @@ select:focus-visible, .ia-campos input:focus-visible { outline: none; border-col
 
 /* Tablero: coordenadas, casilla elegida, destinos y flecha de la última jugada */
 .tablero { position: relative; }
-.tablero-num, .tablero-letra { position: absolute; font-size: max(9px, calc(var(--casilla) * .17)); font-weight: 600; pointer-events: none; line-height: 1; z-index: 2; }
-.tablero-num { left: 3px; top: 2px; }
-.tablero-letra { right: 3px; bottom: 2px; }
-.tablero-casilla { --resalte: transparent; --sel: transparent; box-shadow: inset 0 0 0 99px var(--sel), inset 0 0 0 99px var(--resalte); }   /* por debajo de las piezas */
-.tablero-casilla.resaltada { --resalte: rgba(246, 224, 90, .6); }
-.tablero-casilla.elegida { --sel: rgba(79, 163, 247, .67); }
-.tablero-casilla img { z-index: 1; }
+.tablero-pieza { z-index: 1; }
 .tablero-destino { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: rgba(31, 42, 68, .44); pointer-events: none; z-index: 3; }
 .tablero-destino.captura { width: 90%; height: 90%; margin: -45% 0 0 -45%; background: transparent; box-shadow: inset 0 0 0 calc(var(--casilla) * .08) rgba(31, 42, 68, .44); }
 .tablero-flecha { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }

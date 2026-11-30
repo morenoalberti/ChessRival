@@ -16,6 +16,7 @@ import { puntos } from './debilidades.js';
 import { FEN_INICIAL } from './arbol.js';
 import { posicionesDeVariante } from './variantes-motor.js';
 import { nombreConTitulo } from './nombre-jugador.js';
+import { pintarBarraEval } from './lienzos.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -884,11 +885,14 @@ function pintarMotor() {
 
 /** La barra de evaluación: la parte blanca ocupa «fraccion» de la altura (las blancas siempre abajo, aunque se gire el tablero). */
 function actualizarBarra(fraccion, texto = '') {
-  $('barraBlanca').style.transform = `scaleY(${Math.min(1, Math.max(0, fraccion))})`;
+  const parte = Math.min(1, Math.max(0, fraccion));
+  $('barraBlanca').style.transform = `scaleY(${parte})`;
   const num = $('barraNum');
   num.textContent = texto.replace('-', '−');             // el número aparece sobre el bando que está mejor: abajo si son las blancas, arriba si son las negras
   num.className = `barra-num ${fraccion >= 0.5 ? 'blancas' : 'negras'}`;
+  pintarBarraEval($('barraBlanca').parentElement, parte, num.textContent);
 }
+pintarBarraEval(document.getElementById('barraBlanca').parentElement, 0.5);
 
 // ---------- Análisis de la partida ----------
 

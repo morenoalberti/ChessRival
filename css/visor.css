@@ -10,7 +10,7 @@
 .visor-fecha { margin-left: var(--inicio-tablero, 56px); }
 .visor-jugador { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 36px; font-size: 19px; font-weight: 600; min-height: 26px; }
 .visor-jugador:last-of-type { margin: 8px 0 0 36px; }
-.ficha-color { width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #4A5568; flex: none; display: inline-block; transition: background-color .25s; }
+.ficha-color { width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #4A5568; flex: none; display: inline-block; }
 .ficha-color.blanca { background: #fff; width: 13px; height: 13px; margin-right: 7px; }
 .ficha-color.negra { background: #2B2B2B; width: 13px; height: 13px; margin: 0 7px 0 2px; }
 .visor-fila-tablero { display: flex; gap: 10px; align-items: stretch; }
@@ -22,6 +22,9 @@
 .barra-num.blancas { bottom: 6px; color: #1F2A44; }
 .barra-num.negras { top: 6px; color: #fff; }
 .barra-num:empty { opacity: 0; }
+/* La barra se dibuja en un lienzo (js/lienzos.js); lo de debajo queda oculto */
+.barra-eval > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.barra-eval.con-lienzo > i, .barra-eval.con-lienzo > .barra-num { visibility: hidden; }
 .visor-tablero .tablero { box-shadow: 0 6px 22px rgba(31, 42, 68, .25); }
 .visor-tablero { cursor: pointer; }
 .visor-posicion { margin: 10px 0 6px; font-size: 13px; min-height: 22px; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s; }

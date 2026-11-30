@@ -14,6 +14,7 @@ import { abrirRivales } from './rivales-dialogo.js';
 import { svgMiniElo, valoresDeHistorial } from './mini-elo.js';
 import { nombreConTitulo } from './nombre-jugador.js';
 import { ES_TELEFONO } from './motor.js';
+import { pintarTableroDecorativo } from './lienzos.js';
 import { VERSION_TITULOS_FIDE, cambiosIdentidadFide, normalizarTitulosFide } from './titulos-fide.js';
 
 const LIMITE_TORNEOS = 6;
@@ -252,10 +253,9 @@ function mostrarBienvenida() {
   el.estado.classList.remove('oculto', 'con-esqueleto'); el.estado.classList.add('bienvenida');
   // Un tablero decorativo (4×4) con piezas de verdad y, al lado, el mensaje y los botones; debajo, los tres pasos.
   const piezas = { 1: 'bK', 3: 'bR', 5: 'wP', 6: 'bN', 8: 'wQ', 10: 'bP', 13: 'wK', 14: 'wP' };
-  const casillas = Array.from({ length: 16 }, (_, i) => `<i class="${(Math.floor(i / 4) + i) % 2 ? 'osc' : 'cla'}">${piezas[i] ? `<img src="assets/Piezas/${piezas[i]}.png" alt="" draggable="false">` : ''}</i>`).join('');
   el.estado.innerHTML = `<div class="bienvenida-panel">
     <div class="bienvenida-hero">
-      <div class="bienvenida-tablero" aria-hidden="true">${casillas}</div>
+      <canvas class="bienvenida-tablero" width="624" height="624" aria-hidden="true"></canvas>
       <div class="bienvenida-texto">
         <h2>Bienvenido a ChessRival</h2>
         <p class="bienvenida-sub">Prepárate contra tu rival: sabiendo qué juega y qué debilidades tiene.</p>
@@ -274,6 +274,7 @@ function mostrarBienvenida() {
       <li class="paso-verde"><div class="paso-cab"><i class="paso-ico">${svgTrazo('M12,3 A9,9 0 1 1 11.99,3 Z M15.5,8.5 L13.5,13.5 L8.5,15.5 L10.5,10.5 Z', 28)}</i><div><small>PASO 3</small><strong>Analiza y prepara</strong></div></div><span>Stockfish revisa sus partidas y te dice cómo juega, dónde falla y qué te conviene jugarle con blancas y con negras.</span></li>
     </ol>
   </div>`;
+  pintarTableroDecorativo(el.estado.querySelector('canvas.bienvenida-tablero'), piezas);
 }
 el.estado.addEventListener('click', async (e) => {
   const accion = e.target.closest('[data-bienvenida]')?.dataset.bienvenida;

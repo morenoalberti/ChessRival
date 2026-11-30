@@ -58,6 +58,9 @@
   /* Entrenamiento: el título no queda debajo del botón de reiniciar */
   #estudioEntrenamiento:has(> h2) > h2 { padding-right: 50px; }
 
+  /* El reloj del ejercicio va en su propia línea para no tapar el nombre del jugador */
+  .panel-ejercicio .estudio-reloj { position: static; display: flex; justify-content: flex-end; margin: -8px 0 4px; }
+
   /* Asistente de IA */
   .ia-barra { flex-wrap: wrap; }
   .ia-barra b { flex: 1 1 100%; }

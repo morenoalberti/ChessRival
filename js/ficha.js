@@ -30,6 +30,7 @@ import { montarAccesoAhoraAjedrez } from './ahora-ajedrez.js';
 import * as mega from './mega.js';
 import { abrirAnalizar } from './analizar-dialogo.js';
 import { ES_TELEFONO } from './motor.js';
+import './lienzos.js';          // marcas de color y tableros a prueba del modo oscuro del móvil
 import { abrirVisorEnPanel } from './ventana-visor.js';
 import { abrirConfigIa } from './ia-config-dialogo.js';
 import { cargarAjustes, guardarAjustes, configDe, estaLista, preguntar as preguntarIa, construirResumen, cobertura, paraMostrar } from './asistente.js';
