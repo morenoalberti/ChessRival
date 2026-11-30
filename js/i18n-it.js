@@ -1,5 +1,6 @@
 // Traducción generada: «identificador del texto español» → texto. Lo que falte se queda en inglés.
 export default {
+"1godpwk": "Scopri i punti deboli del tuo avversario",
 "1nkkf0i": "Manuale d’uso",
 "73buno": "Guida alla preparazione",
 "lm54e5": "Cerca nella guida",

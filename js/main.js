@@ -20,7 +20,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 const menosMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const el = {
-  subtitulo: $('subtitulo'), urlBox: $('urlBox'), cargarBtn: $('cargarBtn'),
+  urlBox: $('urlBox'), cargarBtn: $('cargarBtn'),
   megaText: $('megaText'), megaBtn: $('megaBtn'), libroText: $('libroText'), libroBtn: $('libroBtn'),
   rango: $('cantidadRango'), cantidad: $('cantidadValor'),
   pestanas: $('filaPestanas'), estado: $('estadoText'), tarjetas: $('tarjetas'),
@@ -295,17 +295,12 @@ async function cargarVista() {
   pintarTarjetas(lista);
 
   if (pestanas.every(p => p.contador === 0)) {
-    el.subtitulo.textContent = 'Conoce las debilidades de tu rival';
     mostrarBienvenida();
     el.pie.textContent = '';
     return;
   }
 
   const activa = pestanas.find(p => p.activa);
-  if (activa?.esJugadores) el.subtitulo.textContent = 'Jugadores sueltos';
-  else if (torneoActual !== null) el.subtitulo.textContent = activa?.titulo ?? '';
-  else el.subtitulo.textContent = lista.length > 0 ? `Todos los torneos · ${lista.length} jugadores` : 'Todos los torneos';
-
   if (lista.length === 0) {
     mostrarEstado(activa?.esJugadores
       ? 'Todavía no hay jugadores sueltos. Escribe un nombre en la caja de arriba y pulsa Enter para añadir uno.'
