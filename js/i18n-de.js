@@ -1192,6 +1192,7 @@ export default {
 "1ih9ad0": "Profil ansehen",
 "12d9jp1": "Unbeendet",
 "1jjxd84": "Unbekannte Veranstaltung",
+"1j6tgyp": "Der Browser braucht lange, um die Daten zu lesen. Schließen Sie die anderen ChessRival-Tabs und laden Sie diese Seite neu.",
 "703497": "Bereite vor…",
 "1qfhehr": "Eröffnungsbuch nicht verfügbar",
 "adbjqi": "Prüfe das Buch…",

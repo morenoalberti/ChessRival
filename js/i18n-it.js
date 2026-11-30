@@ -1192,6 +1192,7 @@ export default {
 "1ih9ad0": "Vedi la scheda",
 "12d9jp1": "Non conclusa",
 "1jjxd84": "Evento sconosciuto",
+"1j6tgyp": "Il browser impiega molto a leggere i dati. Chiudi le altre schede di ChessRival e ricarica questa pagina.",
 "703497": "Preparazione…",
 "1qfhehr": "Libro delle aperture non disponibile",
 "adbjqi": "Controllo del libro…",

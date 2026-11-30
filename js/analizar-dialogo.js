@@ -19,6 +19,21 @@ const duracion = (s) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
 };
 
+/** Impide que el móvil apague la pantalla (y detenga el motor) mientras analiza. Devuelve cómo soltarla. */
+function mantenerPantalla() {
+  let bloqueo = null, activo = true;
+  const pedir = async () => {
+    if (!activo || document.visibilityState !== 'visible') return;
+    try {
+      bloqueo = await navigator.wakeLock?.request('screen');
+      if (!activo) await bloqueo?.release();
+    } catch { /* sin permiso o batería baja: se analiza igual */ }
+  };
+  document.addEventListener('visibilitychange', pedir);        // el navegador lo suelta al cambiar de aplicación
+  pedir();
+  return () => { activo = false; document.removeEventListener('visibilitychange', pedir); bloqueo?.release().catch(() => {}); };
+}
+
 /** Devuelve cuántas partidas se han analizado (0 si no se ha analizado ninguna). */
 export function abrirAnalizar(jugador, { muestra = null } = {}) {
   return new Promise(async (resolver) => {
@@ -81,6 +96,15 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
     };
 
     // ---- 1. Elegir cuántas partidas ----
+    const sinPartidas = () => {
+      $('[data-descripcion]').textContent = 'Este jugador todavía no tiene partidas importadas.';
+      $('[data-estado]').textContent = 'Importa partidas o cambia los filtros de la muestra.';
+      terminar();
+    };
+    // Sin partidas no hace falta leer nada.
+    if (muestra && !muestra.length) { sinPartidas(); return; }
+    // Algunos móviles dejan sin respuesta la base del navegador: que no se quede en «Preparando…» sin explicación.
+    const espera = setTimeout(() => { $('[data-estado]').textContent = 'El navegador está tardando en leer los datos. Cierra las demás pestañas de ChessRival y recarga esta página.'; }, 8000);
     try {
       const clave = claveJugador(jugador);
       const partidas = muestra ?? await listarPartidas(clave);
@@ -97,9 +121,10 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       };
       pendientes = elegibles.filter(p => !hechas.has(p.id));
 
+      if (!partidas.length) { sinPartidas(); return; }
       if (!pendientes.length) {
-        $('[data-descripcion]').textContent = partidas.length === 0 ? 'Este jugador todavía no tiene partidas importadas.' : 'No queda nada por analizar.';
-        $('[data-estado]').textContent = partidas.length === 0 ? 'Importa partidas o cambia los filtros de la muestra.' : 'Las partidas terminadas de esta muestra ya tienen el análisis del estudio actualizado.';
+        $('[data-descripcion]').textContent = 'No queda nada por analizar.';
+        $('[data-estado]').textContent = 'Las partidas terminadas de esta muestra ya tienen el análisis del estudio actualizado.';
         terminar();
         return;
       }
@@ -113,6 +138,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       $('[data-cantidad]').innerHTML = [...OPCIONES.filter(n => n < pendientes.length).map(n => `<option value="${n}">${n} partidas</option>`),
         `<option value="${pendientes.length}">Todas (${pendientes.length})</option>`].join('');
       $('[data-descripcion]').textContent = texto();
+      $('[data-estado]').textContent = '';
       $('[data-pendientes]').textContent = `Hay ${pendientes.length} ${pendientes.length === 1 ? 'partida pendiente' : 'partidas pendientes'} de analizar.`;
       $('[data-seleccion]').hidden = false;
       $('[data-iniciar]').hidden = false;
@@ -126,6 +152,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       });
       $('[data-iniciar]').focus();
     } catch (ex) { $('[data-estado]').textContent = ex.message; terminar(); return; }
+    finally { clearTimeout(espera); }
 
     // ---- 2. Analizar ----
     $('[data-iniciar]').addEventListener('click', async () => {
@@ -141,6 +168,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
 
       const pulseDone=window.pulseOperation?.('analizar_partidas')||(()=>{});
       const motores = [];
+      const soltarPantalla = mantenerPantalla();
       try {
         const n = Math.min(PARALELO, lista.length);
         $('[data-estado]').textContent = `Arrancando ${NOMBRE_MOTOR}${n > 1 ? ` (${n} copias en paralelo)` : ''}…`;
@@ -170,7 +198,7 @@ export function abrirAnalizar(jugador, { muestra = null } = {}) {
       } catch (ex) {
         if (ex?.name === 'AbortError') { pulseDone('cancelado'); $('[data-estado]').textContent = 'Análisis cancelado. Lo que ya estaba analizado se ha guardado.'; terminar(); setTimeout(cerrar, 1100); }
         else { pulseDone('error'); $('[data-estado]').textContent = ex.message; terminar(); }
-      } finally { motores.forEach(m => m.cerrar()); }
+      } finally { motores.forEach(m => m.cerrar()); soltarPantalla(); }
     });
   });
 }

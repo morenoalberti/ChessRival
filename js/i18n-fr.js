@@ -1192,6 +1192,7 @@ export default {
 "1ih9ad0": "Voir la fiche",
 "12d9jp1": "Inachevée",
 "1jjxd84": "Événement inconnu",
+"1j6tgyp": "Le navigateur met du temps à lire les données. Fermez les autres onglets ChessRival et rechargez cette page.",
 "703497": "Préparation…",
 "1qfhehr": "Livre d’ouvertures indisponible",
 "adbjqi": "Vérification du livre…",

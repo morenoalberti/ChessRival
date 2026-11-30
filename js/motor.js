@@ -3,8 +3,11 @@ import { LOCALE } from './i18n.js';
 // El motor habla UCI por postMessage dentro de un Web Worker: no bloquea la página.
 const RUTA_MOTOR = 'assets/motor/stockfish-19-lite-single.js';
 export const NOMBRE_MOTOR = 'Stockfish 19 lite';
+// En móviles y tabletas la memoria es escasa: con muchas copias el navegador cierra el motor y el análisis no termina.
+const MOVIL = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent ?? '')
+  || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent ?? ''));
 /** Copias del motor que analizan partidas a la vez: los núcleos del equipo menos dos, para que la página siga fluida. */
-export const PARALELO = Math.max(1, Math.min(6, (navigator.hardwareConcurrency ?? 4) - 2));
+export const PARALELO = Math.max(1, Math.min(MOVIL ? 2 : 6, (navigator.hardwareConcurrency ?? 4) - 2));
 
 /** Un centipeón por cada centésima de peón; el mate se convierte en ±(10000 − n). */
 const valorDe = (cp, mate) => (mate !== null ? (mate > 0 ? 10000 - mate : -10000 - mate) : (cp ?? 0));
