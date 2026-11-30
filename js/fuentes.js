@@ -67,6 +67,15 @@ async function pedir(ruta, parametros) {
 /** Los primeros `top` jugadores de la clasificación (top = 0: todos). */
 export const cargarTorneo = (url, top = 5) => pedir('/api/torneo', { url: url.trim(), top });
 
+/** Es un torneo de Info64 o Chess-Results: de los que se saben leer las rondas para calcular los posibles rivales. */
+export function tieneRondas(texto) {
+  const host = uri(texto)?.hostname.toLowerCase() ?? '';
+  return ['info64.org', 'chess-results.com'].some(web => host === web || host.endsWith(`.${web}`));
+}
+
+/** Todos los jugadores del torneo y sus rondas: { nombre, totalRondas, jugadores, rondas }. */
+export const rondasTorneo = (url) => pedir('/api/torneo/rondas', { url: url.trim() });
+
 /** Comprueba a un jugador del torneo contra la FIDE: su ID FIDE real, federación, título y edad. */
 export const verificarJugador = (j) =>
   pedir('/api/jugador/verificar', { name: j.name, fideId: j.fideId, federation: j.federation, rating: j.rating });

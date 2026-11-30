@@ -7,8 +7,9 @@ import * as comun from './i18n-en-comun.js';
 import * as ayuda from './i18n-en-ayuda.js';
 import * as quejugar from './i18n-en-quejugar.js';
 import * as extra from './i18n-en-extra.js';
+import * as rivales from './i18n-en-rivales.js';
 
-const partes = [principal, ficha, visor, estudio, comun, ayuda, quejugar, extra];
+const partes = [principal, ficha, visor, estudio, comun, ayuda, quejugar, extra, rivales];
 export default {
   exactas: Object.assign({}, ...partes.map(p => p.exactas)),
   plantillas: Object.assign({}, ...partes.map(p => p.plantillas))

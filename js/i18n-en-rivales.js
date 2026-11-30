@@ -1,0 +1,36 @@
+// Posibles rivales de un torneo.
+export const exactas = {
+  "No se pudo copiar": "Could not copy",
+  "Copiar ID FIDE": "Copy FIDE ID",
+  "Los posibles rivales solo están disponibles para torneos de Info64 y Chess-Results.": "Likely opponents are only available for Info64 and Chess-Results tournaments.",
+  "Continuar": "Continue",
+  "Pega la URL del torneo (Info64 o Chess-Results):": "Paste the tournament URL (Info64 or Chess-Results):",
+  "No se encontró la lista de jugadores en Chess-Results.": "The player list was not found on Chess-Results.",
+  "Chess-Results no muestra las rondas de este torneo.": "Chess-Results does not show the rounds of this tournament.",
+  "No hay ningún jugador con ese nombre.": "No player matches that name.",
+  "Busca tu nombre…": "Search your name…",
+  "Posibles rivales": "Likely opponents",
+  "Calcula quién te puede tocar en la siguiente ronda de un torneo": "Work out who you may face in the next round of a tournament",
+  "Elige quién eres:": "Choose who you are:",
+  "Calcular": "Calculate",
+  "Calculando los sorteos…": "Calculating the pairings…",
+  "Leyendo las rondas del torneo…": "Reading the tournament rounds…",
+  "juegas con blancas": "you play White",
+  "juegas con negras": "you play Black",
+  "Descansas": "Bye",
+  "Añadido": "Added",
+  "No quedan rondas por sortear.": "There are no rounds left to pair.",
+  "Los resultados pendientes se han simulado según el Elo.": "Pending results have been simulated from the ratings.",
+  "Este torneo no parece suizo: no se pueden calcular los posibles rivales.": "This tournament does not look like a Swiss: likely opponents cannot be calculated.",
+  "No se pudo calcular el emparejamiento con los datos de este torneo.": "The pairing could not be calculated from this tournament’s data.",
+  "No se pudo cargar el motor de emparejamiento.": "The pairing engine could not be loaded.",
+  "Emparejamientos suizos: [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) 6.0.0 de Jeremy Bierema, compilado a WebAssembly sin cambios en su código, bajo [licencia Apache 2.0](https://chessrival.net/js/vendor/bbp/Apache-2.0.txt).": "Swiss pairings: [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) 6.0.0 by Jeremy Bierema, compiled to WebAssembly with no changes to its code, under the [Apache 2.0 licence](https://chessrival.net/js/vendor/bbp/Apache-2.0.txt).",
+};
+
+export const plantillas = {
+  "Ronda {} de {}": "Round {} of {}",
+  "Ronda {} · tu rival ya está publicado": "Round {} · your opponent is already published",
+  "Ronda {} · tus rivales más probables": "Round {} · your most likely opponents",
+  "No juegas la ronda {}: la web del torneo te marca sin emparejar.": "You do not play round {}: the tournament website lists you as unpaired.",
+  "Estimación con {} sorteos simulados según las reglas suizas de la FIDE. Supone que algún jugador puede faltar; el árbitro puede hacer cambios.": "Estimate from {} simulated pairings under the FIDE Swiss rules. It assumes some players may be absent; the arbiter may make changes.",
+};

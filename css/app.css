@@ -118,21 +118,17 @@ svg.icono { display: inline-block; vertical-align: middle; fill: none; stroke: c
 
 /* ---------- Pestañas de torneo ---------- */
 .pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.pestanas .pestana { flex: none; width: min(100%, var(--ancho-torneo, 200px)); }
-.pestanas .pestana-fija { width: auto; }
-.pestana-fija .pestana-nombre { flex: initial; }
+.pestanas .pestana { flex: none; }     /* cada una mide lo que su nombre; solo se recorta si no cabe en la fila */
 .pestana {
   display: inline-flex; align-items: center; background: #fff; color: var(--azul); border: 1.5px solid var(--azul);
   border-radius: 8px; padding: 6.5px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
   user-select: none; min-width: 0; max-width: 100%;
 }
 .pestana.activa { background: var(--azul); color: #fff; }
-.pestana.todos { border-color: #8FB0E5; }
-.pestana.todos.activa { border-color: var(--azul); }
 .pestana.arrastrando { background: #EAF1FF; border-color: var(--coral); opacity: .35; }
 .pestana.destino { background: #EAF1FF; border-color: var(--coral); }
 .pestana.activa.destino { background: var(--azul); }
-.pestana-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pestana-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pestana-contador { background: var(--panel-interior); color: #1F57B8; border-radius: 9px; padding: 1px 8px;
   margin-left: 8px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
 .pestana-cerrar {
@@ -502,6 +498,54 @@ input, textarea, [contenteditable="true"], .ia-conversacion, .ia-conversacion * 
 @keyframes esq-brillo { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .esq-linea::after, .esq-avatar::after { animation: none; } }
 .elo-celda { min-width: 0; }
+.id-celda { display: flex; align-items: center; gap: 4px; }
+.copiar-id { flex: none; margin: -4px 0; padding: 2px 4px; line-height: 0; color: var(--azul); opacity: .75; }
+.copiar-id:hover { background: #2F6FD922; opacity: 1; }
+.copiar-id.copiado { color: #1E8E4F; opacity: 1; }
+/* Tarjetas estrechas (móvil y tablet, según el ancho de cada tarjeta): las cuatro columnas caben enteras
+   y el ojo baja junto a la papelera para no tapar el ID */
+.tarjetas > .tarjeta { container-type: inline-size; }
+@container (max-width: 380px) {
+  .tarjeta-cuerpo { grid-template-columns: minmax(0, 1fr) auto auto auto; column-gap: 7px; padding-inline: 10px; }
+  .elo-celda { gap: 4px; }
+  .copiar-id { padding-inline: 2px; }
+  .id-celda { gap: 2px; }
+  .ver-fide { top: auto; bottom: 8px; right: 42px; }
+  .fuentes { margin-right: 66px; }
+}
+@container (max-width: 285px) {
+  .tarjeta-cuerpo { column-gap: 5px; padding-inline: 7px; }
+  .tarjeta-cuerpo .etiqueta { font-size: 11px; }
+  .tarjeta-cuerpo .valor { font-size: 12.5px; }
+  .tarjeta-cuerpo :is(.mini-elo, .mini-elo-etiqueta) { display: none; }
+}
+
+/* Móviles estrechos: menos márgenes, para que las tarjetas aprovechen el ancho */
+@media (max-width: 400px) {
+  .principal { padding-inline: 8px; }
+  .panel { padding: 6px; border-radius: 16px; }
+  .tarjeta { margin: 0 0 10px; }
+  .tarjeta-cab .estado-pildora { padding-inline: 7px; margin-left: 5px; }
+}
+
+/* Tablet: el nombre va en su fila, para que la caja de la URL no se quede sin sitio */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .cabecera { flex-wrap: wrap; row-gap: 8px; }
+  .cabecera .marca { flex: 1 1 100%; max-width: none; margin-right: 0; }
+  .cabecera .url-caja { flex: 1 1 300px; min-width: 0; }
+}
+/* Pie en pantallas medianas: el correo deja de ir centrado encima, que pisaría los enlaces */
+@media (max-width: 1150px) {
+  .pie { justify-content: space-between; gap: 4px 12px; }
+  .pie-contacto { position: static; transform: none; order: 4; }
+  .pie-autor { margin-left: 0; }
+}
+
+/* Pantallas bajas (móvil apaisado): se desplaza la página entera; si no, las tarjetas se quedan sin sitio */
+@media (max-height: 600px) {
+  #raiz { height: auto; min-height: 100vh; }
+  .scroll-tarjetas { overflow-y: visible; }
+}
 .mini-elo-etiqueta { align-self: center; flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; margin-bottom: 1px; padding: 1px 7px; border-radius: 10px; background: #E7ECF5; color: #5A6B8C; font-size: 10.5px; font-weight: 600; white-space: nowrap; animation: mini-elo-in .6s ease both; cursor: help; }
 .mini-elo-etiqueta.nuevo { background: #DDF3E6; color: #1E7A47; }
 

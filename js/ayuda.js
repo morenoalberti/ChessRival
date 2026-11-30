@@ -27,7 +27,7 @@ const SECCIONES = [
       'Los avisos de la base de datos y del libro de aperturas se conectan con «Elegir»: ChessRival solo lee esos archivos, nunca los modifica. El libro es el Power Book u otro libro .ctg (necesita los tres archivos .ctg, .ctb y .cto).',
       'Arriba a la derecha, las banderas cambian el idioma de ChessRival (español o inglés) al instante; a su derecha, los iconos abren las copias de seguridad y esta ayuda.'),
     h('Organizar las tarjetas'),
-    lista('«Todos» reúne todas las tarjetas. «Jugadores» contiene los jugadores sueltos.',
+    lista('Cada torneo tiene su pestaña y «Jugadores» contiene los jugadores sueltos.',
       'Puedes abrir hasta seis torneos y elegir cuántos jugadores cargar con el deslizador superior.',
       'Arrastra las tarjetas para ordenarlas o llevarlas a otra pestaña. Arrastra las pestañas de torneo para cambiar su orden.',
       'Pulsa el ojo de la tarjeta (arriba a la derecha, bajo la zona azul) para consultar su ficha FIDE, evolución del ELO, estadísticas y rankings. La gráfica muestra Standard, Rapid y Blitz; pasa el ratón sobre ella para consultar cada mes. Puedes desplazarte dentro de la ficha; se oculta al pulsar fuera de ella. Si no tiene ID FIDE, no aparece.'),
@@ -212,6 +212,7 @@ const SECCIONES = [
     lista('Reglas del ajedrez: [chess.js](https://github.com/jhlywa/chess.js), licencia BSD.',
       'Nombres de aperturas: [chess-openings](https://github.com/lichess-org/chess-openings) de Lichess, dominio público (CC0).',
       'Banderas de los países: [Flagcdn](https://flagcdn.com).',
+      'Emparejamientos suizos: [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) 6.0.0 de Jeremy Bierema, compilado a WebAssembly sin cambios en su código, bajo [licencia Apache 2.0](https://chessrival.net/js/vendor/bbp/Apache-2.0.txt).',
       'Las imágenes de las piezas llevan su licencia en el archivo LICENSE.txt de la carpeta de piezas.')
   ]],
   ['datos', 'Dónde se guardan los datos', 'Herramientas', [

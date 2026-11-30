@@ -178,7 +178,7 @@ export async function cargarPantalla(torneoId) {
   });
 }
 
-/** Todas las tarjetas (pestaña «Todos»), agrupadas por torneo (el más reciente primero) y en el orden de cada uno. */
+/** Todas las tarjetas, agrupadas por torneo (el más reciente primero) y en el orden de cada uno. */
 export async function cargarTodos() {
   return tx(['torneos', 'tarjetas'], 'readonly', async (t, c) => {
     const [torneos, tarjetas] = await Promise.all([prom(t.getAll()), prom(c.getAll())]);

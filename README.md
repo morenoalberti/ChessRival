@@ -75,6 +75,12 @@ La clasificación desde `TimeControl` interpreta segundos y 60 incrementos segú
 
 Pruebas del estudio: `npm --prefix worker test` (motor simulado e IndexedDB en memoria). Pruebas de destino de copias: `python -m unittest test_copias_local.py`.
 
+## Posibles rivales
+
+El botón «Posibles rivales» está siempre visible y sirve para torneos suizos individuales de Info64 y Chess-Results: usa la URL escrita en la caja de búsqueda (si no hay ninguna, la pregunta), pide elegir quién eres (entre todos los inscritos) y muestra tu rival si la ronda ya está publicada o, si no, los tres más probables de la siguiente con el color y el porcentaje. «Añadir» crea su tarjeta en la pestaña de ese torneo o, si no está cargado, en «Jugadores». Cuando pregunta la URL, la caja trae la del último torneo leído y, al pasar el ratón por ella, pone la del portapapeles si es de Info64 o Chess-Results y el navegador permite leerlo (sin pisar lo tecleado).
+
+El Worker lee las rondas (`/api/torneo/rondas`) y el navegador las sortea en segundo plano con [bbpPairings](js/vendor/bbp/LEEME.md) compilado a WebAssembly (`js/emparejamientos.js`): hasta 1000 sorteos o 15 segundos. Los porcentajes dependen de supuestos sobre las ausencias (anunciadas: seguras; quien no ha jugado ninguna ronda, 95 %; quien faltó a la última, 20 %; el resto, 4 %) y los resultados pendientes se simulan según el Elo. Se supone un suizo holandés sin ajustes manuales del árbitro. Al publicar cambios en la lectura de rondas hay que ejecutar `npm run deploy` en `worker/`.
+
 ## Idiomas
 
 Las banderas de la barra superior cambian el idioma (español o inglés) al instante, sin recargar, y la elección se recuerda. El texto de la aplicación está escrito en español y `js/i18n.js` lo traduce al mostrarlo con los diccionarios `js/i18n-en-*.js` (frases exactas y plantillas con huecos `{}`). Las frases que se componen por trozos (preparación, conclusiones del visor) llaman a `t()` al construirse. Para encontrar textos sin traducir, ejecuta `textosSinTraducir()` en la consola del navegador con el inglés activado.

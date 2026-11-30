@@ -190,7 +190,7 @@ export const plantillas = {
   '{}: pegando la URL ficticia y preparando cinco jugadores…': '{}: entering the fictional URL and preparing five players…',
   '{}: cinco jugadores ficticios añadidos. Sus retratos, nombres y ratings son de muestra.': '{}: five fictional players added. Their portraits, names and ratings are samples.',
   'URL de {}: cargando jugadores de muestra…': 'URL for {}: loading sample players…',
-  '¿Quitar las {} tarjetas de «{}»? Los jugadores que sigan en otras pestañas conservarán sus partidas, análisis y anotaciones. Solo se borrarán los datos de quienes se queden sin tarjeta.': 'Remove the {} cards of “{}”? Players who remain in other tabs will keep their games, analyses and notes. Only the data of players left without a card will be deleted.',
+  '¿Quitar las {} tarjetas de «{}»?': 'Remove the {} cards of “{}”?',
   '¿Quitar esta tarjeta de {}? Si sigue en otra pestaña, conservará sus partidas, análisis y anotaciones. Si es su última tarjeta, se borrarán también esos datos.': 'Remove this card of {}? If they remain in another tab, they will keep their games, analyses and notes. If it is their last card, that data will also be deleted.',
   'No se pudo guardar el cambio: {}': 'The change could not be saved: {}',
   'No se pudo guardar el orden: {}': 'The order could not be saved: {}',

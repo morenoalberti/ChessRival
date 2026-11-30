@@ -2,6 +2,7 @@
 // El navegador no puede leer proveedores externos de torneos ni la FIDE por CORS: este Worker los consulta.
 //
 //   GET /api/torneo?url=…&top=N  → { nombre, jugadores: [{ rank, name, federation, rating, points, fideId }] }
+//   GET /api/torneo/rondas?url=…  → { nombre, totalRondas, jugadores, rondas } (Info64 y Chess-Results)
 //   GET /api/jugador/verificar?name=&fideId=&federation=&rating=  → el jugador con su ID FIDE, federación, título y edad corregidos
 //   GET /api/fide/buscar?q=…     → [{ fideId, nombre, titulo, federacion, elo, eloStandard, eloRapid, eloBlitz, nacimiento }]
 //   GET /api/fide/ficha?id=…     → { titulo, edad }
@@ -493,6 +494,137 @@ async function cargarVegaResults(u, top = 5) {
 
 const cabecerasInfo64 = (tabla) => tabla.querySelectorAll('tr').flatMap(f => f.querySelectorAll('th')).map(texto);
 
+// ---------- Rondas de un torneo suizo (Info64 y Chess-Results): para calcular los posibles rivales ----------
+
+const MAX_RONDAS = 15;
+
+/** «1-0», «½-½», «+--»… → resultado de blancas y negras en el formato TRF; null si la partida está pendiente. */
+function resultadoRonda(marca) {
+  const m = marca.replace(/\s+/g, '').replace(/[–—]/g, '-');
+  const tabla = {
+    '1-0': ['1', '0'], '0-1': ['0', '1'], '½-½': ['=', '='], '0.5-0.5': ['=', '='], '1/2-1/2': ['=', '='], '0-0': ['0', '0'],
+    '+-': ['+', '-'], '+--': ['+', '-'], '-+': ['-', '+'], '--+': ['-', '+'], '--': ['-', '-'], '---': ['-', '-']
+  };
+  return tabla[m] ?? null;
+}
+
+export function leerRondaInfo64(html) {
+  const tabla = parse(html).querySelector('table#pairing-table');
+  const partidas = [], libres = [];
+  for (const fila of tabla?.querySelectorAll('tr') ?? []) {
+    const cs = celdasDe(fila).map(texto);
+    const blancas = entero(celda(cs, 2));
+    if (!blancas) continue;
+    const negras = cs.length >= 12 ? entero(cs[8]) : 0;
+    const marca = celda(cs, 6);
+    if (negras) partidas.push({ blancas, negras, resultado: resultadoRonda(marca) });
+    else libres.push({ n: blancas, marca: marca.startsWith('+') ? 'U' : marca === '1' ? 'F' : marca === '½' ? 'H' : 'Z' });
+  }
+  return { partidas, libres };
+}
+
+/** Emparejamientos de una ronda de Chess-Results (en inglés, lan=1). Una página de otra ronda no cuenta. */
+export function leerRondaChessResults(html, numero) {
+  const doc = parse(html);
+  const partidas = [], libres = [];
+  const rotulo = doc.querySelectorAll('h3').map(texto).map(t => /^Round (\d+)\b/i.exec(t)?.[1]).find(Boolean);
+  // En esta tabla la cabecera mezcla <th> y <td> («White» y «Black» son <td>).
+  const titulos = (t) => (t.querySelector('tr')?.childNodes ?? []).filter(n => ['TH', 'TD'].includes(n.tagName)).map(texto);
+  const tabla = doc.querySelectorAll('table.CRs1').find(t => titulos(t).includes('Result'));
+  if (!tabla || (rotulo && Number(rotulo) !== numero)) return { partidas, libres };
+  const cab = titulos(tabla);
+  const cBlancas = cab.indexOf('No.'), cNegras = cab.lastIndexOf('No.'), cRes = cab.indexOf('Result'), cNombre = cab.indexOf('Black');
+  if (cBlancas < 0 || cNegras === cBlancas || cNombre < 0) return { partidas, libres };
+  for (const fila of tabla.querySelectorAll('tr')) {
+    const cs = celdasDe(fila).map(texto);
+    const blancas = entero(celda(cs, cBlancas));
+    if (!blancas) continue;
+    const negras = entero(celda(cs, cNegras));
+    const marca = celda(cs, cRes);
+    if (negras) partidas.push({ blancas, negras, resultado: resultadoRonda(marca) });
+    else if (/^(bye|not paired)$/i.test(celda(cs, cNombre))) {
+      const bye = /^bye$/i.test(celda(cs, cNombre));
+      libres.push({ n: blancas, marca: marca.startsWith('½') ? 'H' : marca.startsWith('1') || marca.startsWith('+') ? (bye ? 'U' : 'F') : 'Z' });
+    }
+  }
+  return { partidas, libres };
+}
+
+async function rondasChessResults(u) {
+  const tnr = /tnr(\d+)/i.exec(u.search + u.pathname)?.[1];
+  if (!tnr) throw new ErrorUsuario('No se encontró el número de torneo (tnr…) en la URL.');
+  const pagina = (consulta) => descargarHtml(`https://chess-results.com/tnr${tnr}.aspx?lan=1&${consulta}&zeilen=0&turdet=YES`);
+  const html = await pagina('art=0');
+  const doc = parse(html);
+  const detalle = (titulo) => {
+    for (const fila of doc.querySelectorAll('tr')) {
+      const cs = celdasDe(fila).map(texto);
+      if (cs.length === 2 && cs[0].toLowerCase() === titulo) return cs[1];
+    }
+    return '';
+  };
+  const tipo = detalle('tournament type');
+  if (tipo && (!/swiss/i.test(tipo) || /team/i.test(tipo))) throw new ErrorUsuario('Este torneo no parece suizo: no se pueden calcular los posibles rivales.', 422);
+
+  const tabla = doc.querySelectorAll('table.CRs1').find(t => cabecerasDe(t).includes('Name'));
+  if (!tabla) throw new ErrorUsuario('No se encontró la lista de jugadores en Chess-Results.', 422);
+  const cab = cabecerasDe(tabla);
+  const c = {
+    n: columna(cab, 'No.'), nombre: columna(cab, 'Name'), fed: columna(cab, 'FED'),
+    elo: columna(cab, 'RtgI', 'Rtg', 'RtgN'), fide: columna(cab, 'FideID', 'FIDE-ID')
+  };
+  const jugadores = tabla.querySelectorAll('tr').map(f => celdasDe(f).map(texto))
+    .filter(cs => entero(celda(cs, c.n)) && celda(cs, c.nombre))
+    .map(cs => ({ n: entero(cs[c.n]), name: cs[c.nombre], federation: celda(cs, c.fed), rating: entero(celda(cs, c.elo)), fideId: /[1-9]\d{2,}/.exec(celda(cs, c.fide))?.[0] ?? '' }));
+  if (jugadores.length < 2 || jugadores.length > MAX_JUGADORES) throw new ErrorUsuario('La lista de jugadores no permite calcular emparejamientos.', 422);
+
+  const enlazadas = [...html.matchAll(/art=2(?:&amp;|&)[^"]*?rd=(\d{1,2})/g)].map(m => Number(m[1]));
+  const totalRondas = Math.min(MAX_RONDAS, entero(detalle('number of rounds')));
+  if (!totalRondas) throw new ErrorUsuario('Chess-Results no muestra las rondas de este torneo.', 422);
+  // Solo se piden las rondas publicadas y la siguiente, que ya puede anunciar ausentes.
+  const publicadas = Math.min(totalRondas, Math.max(0, ...enlazadas) + 1);
+  const rondas = await Promise.all(Array.from({ length: totalRondas }, async (_, i) =>
+    ({ numero: i + 1, ...(i < publicadas ? leerRondaChessResults(await pagina(`art=2&rd=${i + 1}`), i + 1) : { partidas: [], libres: [] }) })));
+  const titulo = doc.querySelectorAll('h2').map(texto).find(t => t && t !== 'Starting rank');
+  return { nombre: titulo || 'Torneo', totalRondas, jugadores, rondas };
+}
+
+async function cargarRondas(texto_) {
+  let u;
+  try { u = new URL((texto_ ?? '').trim()); } catch { throw new ErrorUsuario('La URL no es válida.'); }
+  const host = u.hostname.toLowerCase();
+  const slug = u.pathname.split('/').filter(Boolean)[0];
+  const web = ['http:', 'https:'].includes(u.protocol);
+  if (web && (host === 'chess-results.com' || host.endsWith('.chess-results.com'))) return rondasChessResults(u);
+  if (!web || !(host === 'info64.org' || host.endsWith('.info64.org')) || !slug) {
+    throw new ErrorUsuario('Los posibles rivales solo están disponibles para torneos de Info64 y Chess-Results.');
+  }
+  const base = `https://${host}/${slug}`;
+  const html = await descargarHtml(base);
+  const doc = parse(html);
+  const tabla = doc.querySelector('table#initial-ranking-table');
+  if (!tabla) throw new ErrorUsuario('No se encontró la lista de jugadores en la página de Info64.', 422);
+  const cab = cabecerasInfo64(tabla);
+  const c = {
+    n: columna(cab, 'Ran.', 'Rank', 'Nº'), nombre: columna(cab, 'Name', 'Nombre'), fed: columna(cab, 'Fed.', 'FED', 'Fed'),
+    elo: columna(cab, 'FIDE', 'Elo', 'Rtg'), fide: columna(cab, 'FIDE ID', 'FIDE-ID', 'FideID')
+  };
+  const jugadores = tabla.querySelectorAll('tr').map(f => celdasDe(f).map(texto))
+    .filter(cs => entero(celda(cs, c.n)) && celda(cs, c.nombre))
+    .map(cs => ({ n: entero(cs[c.n]), name: cs[c.nombre], federation: celda(cs, c.fed), rating: entero(celda(cs, c.elo)), fideId: celda(cs, c.fide) }));
+  if (jugadores.length < 2 || jugadores.length > MAX_JUGADORES) throw new ErrorUsuario('La lista de jugadores no permite calcular emparejamientos.', 422);
+
+  // El menú de la página enlaza cada ronda como /torneo/N.
+  const numeros = doc.querySelectorAll('a[href]')
+    .map(a => new RegExp(`(?:^|/)${slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(\\d{1,2})/?$`).exec(a.getAttribute('href'))?.[1])
+    .filter(Boolean).map(Number);
+  const totalRondas = Math.min(MAX_RONDAS, Math.max(0, ...numeros));
+  if (!totalRondas) throw new ErrorUsuario('Info64 no muestra las rondas de este torneo.', 422);
+  const rondas = await Promise.all(Array.from({ length: totalRondas }, async (_, i) =>
+    ({ numero: i + 1, ...leerRondaInfo64(await descargarHtml(`${base}/${i + 1}`)) })));
+  return { nombre: texto(doc.querySelector('h1')) || 'Torneo', totalRondas, jugadores, rondas };
+}
+
 // ---------- FIDE ----------
 
 const CAB_FIDE = { 'Referer': 'https://ratings.fide.com/', 'X-Requested-With': 'XMLHttpRequest' };
@@ -915,6 +1047,7 @@ export default {
           const top = Math.max(1, Math.min(MAX_JUGADORES, parseInt(p.get('top') ?? '5', 10) || MAX_JUGADORES));
           return json(await cargarTorneo(p.get('url'), top), cors, { 'Cache-Control': 'public, max-age=60' });
         }
+        case '/api/torneo/rondas': return json(await cargarRondas(p.get('url')), cors, { 'Cache-Control': 'public, max-age=60' });
         case '/api/jugador/verificar':
           return json(await verificarJugador({
             name: p.get('name') ?? '', fideId: (p.get('fideId') ?? '').trim(), federation: (p.get('federation') ?? '').trim(),

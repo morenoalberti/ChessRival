@@ -4,9 +4,73 @@
 .barra-superior button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--azul); cursor: pointer; }
 .barra-superior button:hover { background: #EAF1FF; }
 .ficha > .barra-superior, .visor > .barra-superior { margin: -8px -8px 8px; }
+/* Posibles rivales de un torneo */
+.acciones-torneo { display: flex; justify-content: flex-end; margin: -4px 0 10px; }
+.utilidad-panel.panel-rivales { width: 560px; }
+.rivales { padding: 18px; overflow: auto; }
+.rivales [hidden] { display: none; }
+.rivales-buscador > label { display: block; margin-bottom: 8px; font-weight: 600; }
+.rivales-campo { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #B9CDF3; border-radius: 10px; background: #fff; color: var(--azul); }
+.rivales-campo:focus-within { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(47, 111, 217, .18); }
+.rivales-campo input { flex: 1; min-width: 0; padding: 11px 0; border: 0; outline: 0; background: transparent; font: inherit; }
+.rivales-jugadores { max-height: min(340px, 48dvh); margin-top: 10px; padding: 4px; overflow-y: auto; border: 1px solid #D5E1F8; border-radius: 12px; background: #fff; scrollbar-width: thin; }
+.rivales-opcion { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.rivales-opcion:hover { background: #F1F6FF; }
+.rivales-opcion.marcada { background: #E3EDFF; }
+.rivales-avatar, .rivales-puesto { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; font-weight: 700; }
+.rivales-avatar { width: 36px; height: 36px; background: #E3EDFF; color: var(--azul); font-size: 12px; }
+.rivales-opcion.marcada .rivales-avatar { background: var(--azul); color: #fff; }
+.rivales-puesto { width: 26px; height: 26px; background: var(--azul); color: #fff; font-size: 12px; }
+.rivales-quien-es { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rivales-quien-es > .suave { font-size: 12px; }
+.rivales-elo { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; }
+.rivales-elo .suave { font-size: 10px; letter-spacing: .06em; }
+.rivales-vacio { margin: 14px 0 0; text-align: center; }
+.rivales-elegido { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 8px; }
+.rivales-elegido > .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+/* La ronda y los inscritos van sobre el desplegable, uno a cada lado */
+.rivales-datos { grid-column: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 8px; margin: 0; }
+.rivales-datos:has(~ .rivales-ficha[hidden]) { grid-column: 1 / -1; }
+.rivales-ronda { padding: 4px 12px; border-radius: 999px; background: var(--azul); color: #fff; font-size: 13px; font-weight: 700; }
+.rivales-total { margin-left: auto; padding-right: 2px; font-size: 12px; }
+.rivales-ficha { grid-column: 1; display: flex; min-width: 0; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #B9CDF3; border-radius: 12px; background: #fff; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.rivales-ficha:hover, .rivales-ficha:focus-visible, .rivales-ficha[aria-expanded="true"] { border-color: var(--azul); }
+.rivales-flecha { flex: none; color: var(--azul); transition: transform .15s; }
+.rivales-ficha[aria-expanded="true"] .rivales-flecha { transform: rotate(180deg); }
+.rivales-elegido:not([hidden]) + .rivales-buscador { margin-top: 10px; }
+.rivales-elegido:not([hidden]) + .rivales-buscador .rivales-jugadores { max-height: min(280px, 38dvh); }
+.rivales h3 { margin: 18px 0 10px; font-size: 14px; color: var(--azul); }
+.rivales-lista { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.rivales-lista li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #D5E1F8; border-radius: 12px; background: #fff; }
+.rivales-barra { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: #E3EDFF; overflow: hidden; }
+.rivales-barra i { display: block; height: 100%; background: var(--azul); }
+.rivales-porcentaje { min-width: 44px; text-align: right; font-size: 16px; font-weight: 700; color: var(--azul); }
+.rivales-nota { margin: 6px 0 0; font-size: 12px; }
+.rivales-aviso { margin: 16px 0 0; }
+.rivales-url > label { display: block; margin-bottom: 8px; font-weight: 600; }
+.rivales-url > .btn { display: block; margin: 12px 0 0 auto; }
+.rivales-anadir { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; }
+.rivales-anadir:disabled { opacity: .45; cursor: default; }
+.rivales, .rivales-lista { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) {
+  .rivales-elegido { grid-template-columns: minmax(0, 1fr); }
+  .rivales-elegido > .btn { justify-self: end; }
+  .rivales-lista li { flex-wrap: wrap; row-gap: 8px; }
+  .rivales-lista .rivales-quien-es { flex-basis: calc(100% - 100px); }
+  .rivales-lista li .btn { margin-left: auto; }
+}
+
 /* Móvil: menos margen para que la barra con las banderas quepa en pantallas estrechas */
 @media (max-width: 520px) {
   .barra-superior { padding: 0 6px; }
+}
+/* Móviles muy estrechos: banderas e iconos algo menores (hace falta la especificidad de las reglas de las banderas, más abajo) */
+@media (max-width: 360px) {
+  header.barra-superior, .barra-superior { gap: 6px; }
+  .barra-superior nav { gap: 1px; }
+  .barra-superior nav button { width: 28px; }
+  .barra-superior .idiomas button.bandera { width: 27px; }
+  .barra-superior .idiomas button.bandera img { width: 21px; height: 14px; }
 }
 .utilidad-panel { width: 800px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; }
 .utilidad-panel .dialogo-cab { flex: none; gap: 10px; }

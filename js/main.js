@@ -10,6 +10,7 @@ import { fotoJugador } from './foto-jugador.js';
 import * as mega from './mega.js';
 import * as libro from './libro.js';
 import { instalarFichaFide } from './ficha-fide-emergente.js';
+import { abrirRivales } from './rivales-dialogo.js';
 import { svgMiniElo, valoresDeHistorial } from './mini-elo.js';
 import { nombreConTitulo } from './nombre-jugador.js';
 import { VERSION_TITULOS_FIDE, cambiosIdentidadFide, normalizarTitulosFide } from './titulos-fide.js';
@@ -28,7 +29,7 @@ const el = {
   demoAviso: $('avisoDemostracion'), demoTexto: $('textoDemostracion'), demoSalir: $('salirDemostracion')
 };
 
-/** Torneo cuya pestaña está abierta; null = «Todos». */
+/** Torneo cuya pestaña está abierta; null solo hasta que se elige una. */
 let torneoActual = null;
 let pestanas = [];          // [{ id, titulo, contador, esJugadores, activa }]
 let jugadores = [];         // tarjetas en pantalla, en su orden
@@ -58,7 +59,7 @@ function animarMovimiento(elementos, mutar) {
 
 const elementosPestana = new Map();   // clave → div
 
-const clavePestana = (p) => p.id ?? 'todos';
+const clavePestana = (p) => p.id;
 
 function crearPestana(p) {
   const d = document.createElement('div');
@@ -71,12 +72,10 @@ function crearPestana(p) {
 
 function pintarPestana(d, p) {
   d.classList.toggle('activa', p.activa);
-  d.classList.toggle('todos', p.id === null);
-  d.classList.toggle('pestana-fija', p.id === null || p.esJugadores);
   d.setAttribute('aria-selected', p.activa);
-  d.draggable = p.id !== null && !p.esJugadores;
+  d.draggable = !p.esJugadores;
   d.title = p.titulo;
-  const cerrable = p.id !== null && !p.esJugadores;
+  const cerrable = !p.esJugadores;
   d.innerHTML = `<span class="pestana-nombre">${esc(p.titulo)}</span><span class="pestana-contador">${p.contador}</span>`
     + (cerrable ? `<button class="pestana-cerrar" type="button" title="Ocultar las tarjetas de este torneo" aria-label="Cerrar">✕</button>` : '');
 }
@@ -86,24 +85,7 @@ function colocarPestanas() {
   const deseado = pestanas.map(p => elementosPestana.get(clavePestana(p)));
   [...el.pestanas.children].forEach(h => { if (!deseado.includes(h)) h.remove(); });
   deseado.forEach((h, i) => { if (el.pestanas.children[i] !== h) el.pestanas.insertBefore(h, el.pestanas.children[i] ?? null); });
-  ajustarAnchoPestanas();
 }
-
-/** Las dos pestañas generales son compactas; los torneos comparten ancho en todas las filas. */
-function ajustarAnchoPestanas() {
-  const fijas = [...el.pestanas.querySelectorAll('.pestana-fija')];
-  const cantidad = el.pestanas.children.length - fijas.length;
-  const ancho = el.pestanas.clientWidth;
-  if (!cantidad || !ancho) return;
-  const hueco = 8, minimo = 200;
-  const disponible = ancho - fijas.reduce((s, t) => s + t.getBoundingClientRect().width, 0) - hueco * fijas.length;
-  const primera = Math.min(cantidad, Math.max(0, Math.floor((disponible + hueco) / (minimo + hueco))));
-  const columnas = Math.min(cantidad, Math.max(1, Math.floor((ancho + hueco) / (minimo + hueco))));
-  const anchoPrimera = primera ? (disponible - hueco * (primera - 1)) / primera : ancho;
-  const anchoFila = (ancho - hueco * (columnas - 1)) / columnas;
-  el.pestanas.style.setProperty('--ancho-torneo', `${Math.floor(Math.min(anchoPrimera, anchoFila) * 100) / 100}px`);
-}
-new ResizeObserver(ajustarAnchoPestanas).observe(el.pestanas);
 
 function pintarPestanas() {
   const claves = new Set(pestanas.map(clavePestana));
@@ -122,17 +104,28 @@ async function refrescarPestanas(seleccionar = null) {
   const torneos = await db.listarTorneos();
 
   if (seleccionar !== null && torneos.some(t => t.id === seleccionar)) torneoActual = seleccionar;
-  else if (torneoActual !== null && torneos.every(t => t.id !== torneoActual)) {
-    // su torneo ya no está: se abre el más reciente
-    torneoActual = torneos.find(t => t.url !== db.URL_JUGADORES)?.id ?? null;
+  else if (torneos.every(t => t.id !== torneoActual)) {
+    // sin pestaña elegida o ya no está: el primer torneo y, si no hay ninguno, «Jugadores»
+    torneoActual = (torneos.find(t => t.url !== db.URL_JUGADORES) ?? torneos[0]).id;
   }
 
-  pestanas = [
-    { id: null, titulo: 'Todos', contador: torneos.reduce((s, t) => s + t.visibles, 0), activa: torneoActual === null, esJugadores: false },
-    ...torneos.map(t => ({ id: t.id, titulo: t.nombre, contador: t.visibles, esJugadores: t.url === db.URL_JUGADORES, activa: torneoActual === t.id }))
-  ];
+  pestanas = torneos.map(t => ({ id: t.id, titulo: t.nombre, url: t.url, demostracion: t.demostracion, contador: t.visibles, esJugadores: t.url === db.URL_JUGADORES, activa: torneoActual === t.id }));
   pintarPestanas();
 }
+
+// Solo vale la URL escrita en la caja; sin ella, la ventana la pregunta (no se toma la de la pestaña abierta).
+$('rivalesBtn').addEventListener('click', () => {
+  abrirRivales(el.urlBox.value.trim(), async (j, url) => {
+    // La tarjeta va a la pestaña de ese torneo; si no está cargado, a «Jugadores».
+    const clave = fuentes.claveTorneo(url);
+    const torneo = pestanas.find(p => fuentes.claveTorneo(p.url) === clave);
+    const ok = await db.anadirJugador({
+      name: j.name, fideId: j.fideId, federation: j.federation, rating: j.rating
+    }, torneo ? torneo.id : await db.torneoJugadoresId());
+    if (ok) { await refrescarPestanas(torneoActual); await cargarVista(); }
+    return ok;
+  });
+});
 
 async function abrirPestana(id) {
   if (id === torneoActual) return;
@@ -148,12 +141,11 @@ async function cerrarPestana(id) {
   const p = pestanas.find(x => x.id === id);
   if (!p) return;
   const ok = await preguntar('Quitar torneo',
-    `¿Quitar las ${p.contador} tarjetas de «${p.titulo}»? Los jugadores que sigan en otras pestañas conservarán sus partidas, análisis y anotaciones. Solo se borrarán los datos de quienes se queden sin tarjeta.`,
+    `¿Quitar las ${p.contador} tarjetas de «${p.titulo}»?`,
     { textoSi: 'Quitar', peligro: true });
   if (!ok) return;
   try {
     await db.cerrarTorneo(id);
-    if (torneoActual === id) torneoActual = null;   // al cerrarla se queda «Todos»
     await refrescarPestanas();
     await cargarVista();
     await db.guardarTorneoActual(torneoActual);
@@ -163,7 +155,7 @@ async function cerrarPestana(id) {
 el.pestanas.addEventListener('click', (e) => {
   const d = e.target.closest('.pestana');
   if (!d) return;
-  const id = d.dataset.clave === 'todos' ? null : Number(d.dataset.clave);
+  const id = Number(d.dataset.clave);
   if (e.target.closest('.pestana-cerrar')) { e.stopPropagation(); cerrarPestana(id); return; }
   abrirPestana(id);
 });
@@ -194,7 +186,7 @@ function plantillaTarjeta(j) {
       <div><div class="etiqueta">ELO</div><div class="elo-celda"><div class="valor elo">${j.rating || ''}</div>${svgMiniElo(miniElo.get(j.fideId))}</div></div>
       <div><div class="etiqueta">Edad</div><div class="valor">${esc(j.age)}</div></div>
       <div><div class="etiqueta">Partidas</div><div class="valor">${j.gamesCount}</div></div>
-      <div><div class="etiqueta">ID FIDE</div><div class="valor">${esc(j.fideId || '—')}</div></div>
+      <div><div class="id-celda"><div class="etiqueta">ID FIDE</div>${/^[1-9]\d*$/.test(j.fideId || '') ? `<button class="btn-icono copiar-id" type="button" title="Copiar ID FIDE" aria-label="Copiar ID FIDE">${svg('copiar', 13)}</button>` : ''}</div><div class="valor">${esc(j.fideId || '—')}</div></div>
       <div><div class="etiqueta">Federación</div><div class="federacion">${bandera ? `<img src="${bandera}" alt="" draggable="false" onerror="this.remove()">` : ''}<span class="valor">${esc(j.federation)}</span></div></div>
       <div class="fuentes"><div class="etiqueta">Fuentes</div><div class="valor recortar" title="Porcentaje de las partidas de este jugador que hay en cada fuente (una partida en dos fuentes cuenta en las dos).">${esc(j.sources)}</div></div>
       ${/^[1-9]\d*$/.test(j.fideId || '') ? `<button class="btn-icono ver-fide" type="button" data-ver-fide title="Ver la ficha FIDE" aria-label="Ver la ficha FIDE">${svg('ojo', 18)}</button>` : ''}
@@ -291,7 +283,7 @@ el.estado.addEventListener('click', async (e) => {
 
 /** Pone en pantalla las tarjetas de la pestaña abierta. Sin ningún torneo ni jugador: la pantalla de bienvenida. */
 async function cargarVista() {
-  const lista = torneoActual !== null ? await db.cargarPantalla(torneoActual) : await db.cargarTodos();
+  const lista = await db.cargarPantalla(torneoActual);
   pintarTarjetas(lista);
 
   if (pestanas.every(p => p.contador === 0)) {
@@ -304,9 +296,7 @@ async function cargarVista() {
   if (lista.length === 0) {
     mostrarEstado(activa?.esJugadores
       ? 'Todavía no hay jugadores sueltos. Escribe un nombre en la caja de arriba y pulsa Enter para añadir uno.'
-      : torneoActual === null
-        ? 'No hay tarjetas. Pega la URL de un torneo o escribe el nombre o el ID FIDE de un jugador.'
-        : 'Este torneo no tiene tarjetas en pantalla. Carga de nuevo su URL para traerlas.');
+      : 'Este torneo no tiene tarjetas en pantalla. Carga de nuevo su URL para traerlas.');
   } else ocultarEstado();
   el.pie.textContent = '';
   completarTarjetas(lista);
@@ -453,9 +443,35 @@ function abrirFicha(j) {
   if (!ventana) informar('Ventana bloqueada', 'El navegador ha bloqueado la ficha. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.');
 }
 
+/** Copia el ID FIDE y cambia un momento el icono para confirmarlo. */
+async function copiarIdFide(boton, id) {
+  try { await navigator.clipboard.writeText(id); }
+  catch { if (!copiarConSeleccion(id)) { avisoCopia(boton, 'No se pudo copiar'); return; } }
+  avisoCopia(boton, 'Copiado', 'visto');
+}
+/** Para los navegadores que no dejan usar el portapapeles moderno (vistas integradas o páginas sin HTTPS). */
+function copiarConSeleccion(texto) {
+  const caja = document.createElement('textarea');
+  caja.value = texto; caja.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(caja); caja.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { caja.remove(); }
+}
+function avisoCopia(boton, texto, icono = 'copiar') {
+  boton.innerHTML = svg(icono, 13); boton.title = texto;
+  boton.classList.toggle('copiado', icono === 'visto');
+  clearTimeout(boton.temporizador);
+  boton.temporizador = setTimeout(() => { boton.innerHTML = svg('copiar', 13); boton.title = 'Copiar ID FIDE'; boton.classList.remove('copiado'); }, 1800);
+}
+
 el.tarjetas.addEventListener('click', (e) => {
   const d = e.target.closest('.tarjeta');
   if (!d) return;
+  const copiar = e.target.closest('.copiar-id');
+  if (copiar) {
+    const j = jugadores.find(x => x.id === Number(d.dataset.id));
+    if (j) copiarIdFide(copiar, j.fideId);
+    return;
+  }
   if (d.dataset.demostracion === 'true' && !e.target.closest('.borrar') && e.detail === 1) {
     const ejemplo = jugadores.find(x => x.id === Number(d.dataset.id));
     // En la demo navegamos en esta pestaña para que el navegador no bloquee la ventana de ejemplo.
@@ -468,7 +484,7 @@ el.tarjetas.addEventListener('click', (e) => {
 });
 el.tarjetas.addEventListener('dblclick', (e) => {
   const d = e.target.closest('.tarjeta');
-  if (!d || e.target.closest('.borrar') || d.dataset.demostracion === 'true') return;
+  if (!d || e.target.closest('.borrar, .copiar-id') || d.dataset.demostracion === 'true') return;
   const j = jugadores.find(x => x.id === Number(d.dataset.id));
   if (j) abrirFicha(j);
 });
@@ -515,8 +531,8 @@ document.addEventListener('dragover', (e) => {
     const pestana = e.target.closest?.('.pestana');
     document.querySelectorAll('.pestana.destino').forEach(x => x !== pestana && x.classList.remove('destino'));
     if (pestana) {
-      const id = pestana.dataset.clave === 'todos' ? null : Number(pestana.dataset.clave);
-      const valida = id !== null && id !== arrastre.j.torneoId;
+      const id = Number(pestana.dataset.clave);
+      const valida = id !== arrastre.j.torneoId;
       pestana.classList.toggle('destino', valida);
       arrastre.destinoPestana = valida ? id : null;
       return;
@@ -576,7 +592,7 @@ document.addEventListener('dragend', async (e) => {
       pestanas.splice(a.indiceOriginal, 0, pestanas.splice(de, 1)[0]);
       animarMovimiento([...elementosPestana.values()], colocarPestanas);
     }
-    try { await db.guardarOrdenTorneos(pestanas.filter(p => p.id !== null && !p.esJugadores).map(p => p.id)); }
+    try { await db.guardarOrdenTorneos(pestanas.filter(p => !p.esJugadores).map(p => p.id)); }
     catch (ex) { el.pie.textContent = `No se pudo guardar el orden de los torneos: ${ex.message}`; }
   }
 });
@@ -675,7 +691,7 @@ async function anadirJugador(texto) {
     const elegido = candidatos.length === 1 ? candidatos[0] : await elegirJugador(texto, candidatos, urlBandera);
     if (!elegido) { pulseDone('cancelado'); el.pie.textContent = ''; return; }
 
-    // Va a la pestaña abierta; desde «Todos» va a «Jugadores».
+    // Va a la pestaña abierta.
     const torneoId = torneoActual ?? await db.torneoJugadoresId();
     const ok = await db.anadirJugador({
       name: restaurarAcentos(elegido.nombre, texto), fideId: elegido.fideId, federation: elegido.federacion, rating: elegido.elo,
@@ -943,10 +959,9 @@ async function ejecutarDemostracionInicial() {
       el.pie.textContent = 'Demostración simulada';
       await esperarDemo(450);
       if (cancelarDemostracion) return;
-      await db.guardarTorneo({ ...torneo, demostracion: true });
-      torneoActual = null;
-      await db.guardarTorneoActual(null);
-      await refrescarPestanas();
+      const id = await db.guardarTorneo({ ...torneo, demostracion: true });
+      await db.guardarTorneoActual(id);
+      await refrescarPestanas(id);
       await cargarVista();
       mostrarAvisoDemo(`${paso}: cinco jugadores ficticios añadidos. Sus retratos, nombres y ratings son de muestra.`);
       await esperarDemo(850);
