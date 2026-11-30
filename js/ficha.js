@@ -65,6 +65,8 @@ let ultimoAnalisisInfo = null; // { motor, profundidad } del último análisis
 let arbol = null;
 let queJugar = null;           // la pantalla «¿Qué debemos jugar?»              // la pestaña «Árbol»
 let megaListo = Promise.resolve();   // la base de datos abriéndose
+let libroListo = Promise.resolve();  // el libro de nombres de aperturas descargándose
+let revisando = false;               // se están repasando las jugadas de las partidas
 let filtroColor = '';          // '', 'B' o 'N'
 let filtroLinea = null;        // { ids: Set, titulo }: muestra exacta de una recomendación
 let orden = { columna: null, ascendente: true };
@@ -85,9 +87,7 @@ async function iniciar() {
   window.pulseTrack?.('abrir_ficha');
   if (jugador.demostracion) $('avisoDemoFicha')?.classList.remove('oculto');
   montarCabecera();
-  cargarFoto();
-  cargarTitulosCabecera();
-  await cargarLibroAperturas();
+  libroListo = cargarLibroAperturas();               // se descarga mientras se enseñan ya las partidas
   megaListo = mega.restaurar().catch(() => {});     // la ficha es otra página: la base elegida se vuelve a abrir aquí
   pintarTrazosFijos();
   montarPestanas();
@@ -107,10 +107,14 @@ async function iniciar() {
   });
   arbol = new ArbolUI($('arbolContenedor'), { nombreJugador: () => nombreConTitulo(jugador, tituloFide), alAbrirPartida: abrirVisor });
 
-  await recargar();
   const inicial = location.hash.slice(1);
   mostrarPestana(PESTANAS.some(p => p.id === inicial) ? inicial : 'resumen', false);
+  await recargar();
+  mostrarPestana(pestanaActual, false);              // la pestaña abierta, ya con todos los datos
 
+  // Lo que guarda datos va al final: guardar puede tener que esperar a otras pestañas y no debe frenar la lista.
+  cargarFoto();
+  cargarTitulosCabecera();
   cargarDatosFide();
 }
 
@@ -359,17 +363,37 @@ async function recargar() {
   mostrarCargando(panel, 'Preparando…');
   try {
     partidas = await leerConAviso(panel, listarPartidas(clave()));
-    for (let i = 0; i < partidas.length; i += 25) {
-      const texto = `Revisando partidas: ${Math.min(i + 25, partidas.length)} de ${partidas.length}…`;
-      mostrarCargando(panel, texto);
-      for (const p of partidas.slice(i, i + 25)) inspeccionarPartida(p);
-      await new Promise(r => setTimeout(r, 0));
-    }
-    auditoria = auditarPartidas(partidas, jugador);
-    jugadasAnalizadas = await leerConAviso(panel, leerJugadasAnalizadas(clave()));
-    ultimoAnalisisInfo = await leerConAviso(panel, ultimoAnalisis(clave()));
   } finally { quitarCargando(panel); }
-  pintar();
+
+  // La lista se enseña ya, sin esperar al repaso: se puede mirar y abrir cualquier partida mientras tanto.
+  auditoria = { total: partidas.length, validas: partidas, incidencias: [], duplicadas: [], sinFecha: 0, sinRitmo: 0 };
+  document.querySelector('[data-pestana="partidas"] .pestana-texto').textContent = `Partidas ${partidas.length}`;
+  pintarTabla(partidas);
+  revisar(true);
+  const aviso = $('avisoRevision');
+  try {
+    let pausa = performance.now();
+    for (let i = 0; i < partidas.length; i++) {
+      inspeccionarPartida(partidas[i]);
+      if (performance.now() - pausa < 50 && i < partidas.length - 1) continue;
+      aviso.textContent = `Revisando partidas: ${i + 1} de ${partidas.length}…`;
+      await new Promise(r => setTimeout(r, 0));      // deja que la pantalla responda a los toques
+      pausa = performance.now();
+    }
+    await libroListo;
+    jugadasAnalizadas = await leerJugadasAnalizadas(clave());
+    ultimoAnalisisInfo = await ultimoAnalisis(clave());
+    auditoria = auditarPartidas(partidas, jugador);
+    pintar();
+  } finally { revisar(false); }
+}
+
+/** Mientras se repasan las partidas se dice, y no se deja importar, analizar ni borrar. */
+function revisar(si) {
+  revisando = si;
+  $('avisoRevision').hidden = !si;
+  $('avisoRevision').textContent = si ? 'Preparando…' : '';
+  for (const id of ['importarBtn', 'analizarBtn']) $(id).disabled = si;
 }
 
 const ROJO = 'var(--rojo)', NARANJA = 'var(--naranja)', AZUL = 'var(--azul)';
@@ -639,6 +663,7 @@ function montarAcciones() {
 }
 
 async function borrarPartidas() {
+  if (revisando) return;
   if (!partidas.length) { await informar('Borrar partidas', 'Este jugador no tiene partidas importadas.'); return; }
   const ok = await preguntar('Borrar partidas', `¿Borrar las ${partidas.length} partidas de ${nombreConTitulo(jugador)}? Se perderán también sus análisis.`, { textoSi: 'Borrar', peligro: true });
   if (!ok) return;

@@ -45,10 +45,24 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 
 export const prom =(req) => new Promise((ok, mal) => { req.onsuccess = () => ok(req.result); req.onerror = () => mal(req.error); });
 
+/** Mira, sin hacer esperar a nadie, si se ha restaurado una copia desde que se abrió esta ventana. */
+function comprobarRevision(db) {
+  try {
+    const pedida = db.transaction('ajustes', 'readonly').objectStore('ajustes').get('datos_revision');
+    pedida.onsuccess = () => {
+      const revision = pedida.result?.valor ?? '';
+      if (revisionVista === null) revisionVista = revision;
+      else if (revisionVista !== revision) window.dispatchEvent(new Event('chessrival-restaurado'));
+    };
+  } catch { /* la base se está cerrando: se mirará en la siguiente operación */ }
+}
+
 export async function tx(almacenes, modo, fn) {
   const db = await abrir();
   const originales = [].concat(almacenes);
-  const vigilar = typeof window !== 'undefined';
+  // Las lecturas no incluyen «ajustes»: así una pestaña que esté guardando otra cosa no las deja esperando.
+  if (typeof window !== 'undefined' && modo === 'readonly') comprobarRevision(db);
+  const vigilar = typeof window !== 'undefined' && modo === 'readwrite';
   const nombres = vigilar ? [...new Set([...originales, 'ajustes'])] : originales;
   const t = db.transaction(nombres, modo);
   const fin = new Promise((ok, mal) => { t.oncomplete = ok; t.onerror = () => mal(t.error); t.onabort = () => mal(t.error ?? new DOMException('Transacción cancelada', 'AbortError')); });
@@ -63,7 +77,7 @@ export async function tx(almacenes, modo, fn) {
     }
     const res = await fn(...originales.map(a => t.objectStore(a)));
     await fin;
-    if (vigilar && modo === 'readwrite') window.dispatchEvent(new Event('chessrival-datos'));
+    if (vigilar) window.dispatchEvent(new Event('chessrival-datos'));
     return res;
   } catch (error) {
     try { t.abort(); } catch { /* ya terminada */ }
