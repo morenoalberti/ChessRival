@@ -90,6 +90,10 @@ export const guardarTorneoActual = (id) => guardarAjuste('torneo_actual', id ?? 
 
 /** Garantiza que exista el torneo especial «Jugadores» y devuelve su id. */
 export async function torneoJugadoresId() {
+  // Casi siempre ya existe: se comprueba solo leyendo. Pedir escritura obliga a esperar a que terminen
+  // las demás pestañas, y en el móvil una pestaña congelada puede dejar la portada sin sus tarjetas.
+  const hay = await tx('torneos', 'readonly', async (t) => (await prom(t.getAll())).find(x => x.url === URL_JUGADORES));
+  if (hay) return hay.id;
   return tx('torneos', 'readwrite', async (t) => {
     const todos = await prom(t.getAll());
     const existente = todos.find(x => x.url === URL_JUGADORES);

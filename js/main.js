@@ -682,7 +682,7 @@ async function cargar() {
 
 async function anadirJugador(texto) {
   const pulseDone=window.pulseOperation?.('buscar_rival')||(()=>{});
-  await salirDeDemostracion(true);
+  await conAvisoLento(salirDeDemostracion(true));
   cargandoURL = true; actualizarBotonCargar();
   mostrarEstado(`Buscando «${texto}» en la FIDE…`, true, 1);
   el.pie.textContent = 'Buscando jugador…';
@@ -700,13 +700,18 @@ async function anadirJugador(texto) {
     if (!elegido) { pulseDone('cancelado'); el.pie.textContent = ''; return; }
 
     // Va a la pestaña abierta.
-    const torneoId = torneoActual ?? await db.torneoJugadoresId();
-    const ok = await db.anadirJugador({
+    const torneoId = torneoActual ?? await conAvisoLento(db.torneoJugadoresId());
+    const ok = await conAvisoLento(db.anadirJugador({
       name: restaurarAcentos(elegido.nombre, texto), fideId: elegido.fideId, federation: elegido.federacion, rating: elegido.elo,
       fideTitle: normalizarTitulosFide(elegido.titulo),
       verificado: true
-    }, torneoId);
-    if (!ok) { pulseDone('ok'); await informar('Ya está', `${nombreConTitulo(elegido)} ya tiene su tarjeta en esta pestaña.`); el.pie.textContent = ''; return; }
+    }, torneoId));
+    if (!ok) {
+      // Se enseña la tarjeta que ya tenía antes de avisar (puede que la pantalla aún no estuviera pintada).
+      await refrescarPestanas(torneoId);
+      await cargarVista();
+      pulseDone('ok'); await informar('Ya está', `${nombreConTitulo(elegido)} ya tiene su tarjeta en esta pestaña.`); el.pie.textContent = ''; return;
+    }
 
     el.urlBox.value = '';
     actualizarBotonCargar();
@@ -911,6 +916,11 @@ async function pegarUrlDemo(url) {
   return true;
 }
 
+/** Solo escribe la primera vez: cada escritura innecesaria puede tener que esperar a otras pestañas. */
+async function marcarDemostracionVista() {
+  if (!await db.leerAjuste('demostracion_inicial_completada', false)) await db.guardarAjuste('demostracion_inicial_completada', true);
+}
+
 async function salirDeDemostracion(actualizar = true) {
   cancelarDemostracion = true;
   const direccion = new URL(location.href);
@@ -921,7 +931,7 @@ async function salirDeDemostracion(actualizar = true) {
   const torneos = await db.listarTorneos();
   const ejemplos = torneos.filter(t => t.demostracion);
   for (const t of ejemplos) await db.cerrarTorneo(t.id);
-  await db.guardarAjuste('demostracion_inicial_completada', true);
+  await marcarDemostracionVista();
   el.demoAviso.classList.add('oculto');
   if (ejemplos.length) {
     torneoActual = null;
@@ -992,23 +1002,30 @@ try { new BroadcastChannel('chessrival').onmessage = () => { if (!arrastre) carg
 
 // ---------- Arranque ----------
 
+/** Espera algo que lee o guarda en el navegador; si tarda (pasa en algunos móviles), se explica en vez de dejar la pantalla muda. */
+async function conAvisoLento(tarea) {
+  const aviso = setTimeout(() => mostrarEstado('El navegador está tardando en leer los datos. Cierra las demás pestañas de ChessRival y recarga esta página.', true), 8000);
+  try { return await tarea; } finally { clearTimeout(aviso); }
+}
+
 async function iniciar() {
   pintarIconosFijos();
   actualizarBotonCargar();
   actualizarRed();
   try {
-    await Promise.all([mega.restaurar().catch(() => {}), libro.restaurar().catch(() => {})]);
-    pintarMega(); pintarLibro();
-    el.rango.value = String(await db.leerAjuste('jugadores_a_cargar', 5)); pintarCantidad();
-
-    await refrescarPestanas(await db.leerTorneoActual());
-    await cargarVista();
+    await conAvisoLento((async () => {
+      el.rango.value = String(await db.leerAjuste('jugadores_a_cargar', 5)); pintarCantidad();
+      await refrescarPestanas(await db.leerTorneoActual());
+      await cargarVista();
+    })());
+    // La base de datos y el libro se consultan por la red: las tarjetas no los esperan.
+    Promise.all([mega.restaurar().catch(() => {}), libro.restaurar().catch(() => {})]).then(() => { pintarMega(); pintarLibro(); });
     const forzarDemo = new URLSearchParams(location.search).has('demo');
     if (forzarDemo) await ejecutarDemostracionInicial();
     else {
       // La bienvenida permanece limpia; el recorrido solo se inicia si se solicita expresamente con ?demo.
       el.demoAviso?.classList.add('oculto');
-      await db.guardarAjuste('demostracion_inicial_completada', true);
+      await marcarDemostracionVista();
     }
   } catch (ex) {
     mostrarEstado(`No se pudo abrir la base de datos: ${ex.message}`);

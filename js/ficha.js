@@ -404,8 +404,7 @@ function pintar() {
 function pintarTabla(vis) {
   const muestra = filtroLinea ? vis.filter(p => filtroLinea.ids.has(p.id)) : vis;
   const enTabla = filtroColor ? muestra.filter(p => p.colorJugador === filtroColor) : muestra;
-  const sufijo = filtroColor === 'B' ? ' con blancas' : filtroColor === 'N' ? ' con negras' : '';
-  $('partidasTitulo').textContent = (enTabla.length === 1 ? '1 partida' : `${enTabla.length} partidas`) + sufijo + (filtroLinea ? ' en esta línea' : '');
+  $('partidasTitulo').textContent = (enTabla.length === 1 ? '1 partida' : `${enTabla.length} partidas`) + (filtroLinea ? ' en esta línea' : '');
   $('partidasFiltroLinea').hidden = !filtroLinea;
   $('partidasLineaTitulo').textContent = filtroLinea?.titulo ?? '';
   $('partidasVacio').textContent = partidas.length === 0
