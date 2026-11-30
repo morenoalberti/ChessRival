@@ -1232,7 +1232,8 @@ function conectarTarjetas() {
 function ajustarTablero() {
   const col = $('columnaIzq'), fila = document.querySelector('.visor-fila-tablero');
   if (!col || !fila) return;
-  const ancho = col.clientWidth - 36 - 10 - 6;                                       // sin la barra de evaluación ni los bordes
+  const barra = fila.querySelector('.barra-eval').offsetWidth;                       // 44 px en el ordenador, fina en el teléfono
+  const ancho = col.clientWidth - (barra - 8) - (parseFloat(getComputedStyle(fila).columnGap) || 0) - 6;   // sin la barra de evaluación ni los bordes
   // Nombres, texto de la posición y botones: lo que ocupa la columna sin el tablero (no scrollHeight: la columna se estira a toda la altura).
   let fijo = 0;
   for (const h of col.children) if (h !== fila) { const s = getComputedStyle(h); fijo += h.offsetHeight + parseFloat(s.marginTop) + parseFloat(s.marginBottom); }

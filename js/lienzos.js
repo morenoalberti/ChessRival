@@ -86,7 +86,15 @@ function dibujarBarra(barra) {
   if (!e.texto) return;
   const abajo = e.fraccion >= .5;
   g.fillStyle = abajo ? '#1F2A44' : '#FFFFFF';
-  g.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+  const fina = ancho < 30;                                    // en el teléfono el número no cabe en horizontal
+  g.font = `700 ${fina ? 10 : 11.5}px "Segoe UI", system-ui, sans-serif`;
+  if (fina) {
+    g.translate(ancho / 2, abajo ? alto - 5 : 5);
+    g.rotate(-Math.PI / 2);
+    g.textAlign = abajo ? 'left' : 'right'; g.textBaseline = 'middle';
+    g.fillText(e.texto, 0, 0);
+    return;
+  }
   g.textAlign = 'center'; g.textBaseline = abajo ? 'bottom' : 'top';
   g.fillText(e.texto, ancho / 2, abajo ? alto - 6 : 6);
 }

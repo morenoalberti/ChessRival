@@ -66,6 +66,10 @@
   .ia-barra b { flex: 1 1 100%; }
   .ia-form input { min-width: 0; }
 
+  /* Visor: barra de evaluación fina, para dejar el sitio al tablero (el número va escrito a lo largo) */
+  .visor-fila-tablero { gap: 6px; }
+  .barra-eval { width: 16px; border-radius: 5px; }
+
   /* Visor: los tres botones se reparten en las líneas que hagan falta */
   .visor-botones-der { flex-wrap: wrap; }
 }

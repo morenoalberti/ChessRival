@@ -10,6 +10,42 @@ function fechaPartida(fecha) {
   return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d ? f : null;
 }
 
+const casillaDe = n => 'abcdefgh'[n & 15] + (8 - (n >> 4));
+const sinAdornos = s => s.replace('=', '').replace(/[+#]$/, '');
+const SAN_SIMPLE =/^([KQRBN])?([a-h])?([1-8])?x?([a-h][1-8])(?:=?([QRBN]))?$/;
+
+/** Hace en el tablero la jugada escrita en SAN y devuelve { san, uci, pieza, captura }. Equivale a tablero.move(),
+ *  pero varias veces más rápido (en un móvil se nota al abrir una ficha con muchas partidas): solo genera las jugadas
+ *  de la pieza movida y no calcula lo que aquí no se usa. Ante cualquier notación rara o ambigua decide chess.js. */
+export function jugarSan(tablero, san) {
+  const limpio = String(san).replace(/[+#]?[?!]*$/, '');
+  const enroque = /^[O0]-[O0](-[O0])?$/.exec(limpio);
+  const partes = enroque ? null : SAN_SIMPLE.exec(limpio);
+  if (enroque || partes) {
+    const pieza = enroque ? 'k' : (partes[1] || 'p').toLowerCase();
+    const delaPieza = tablero._moves({ legal: true, piece: pieza });
+    // Un peón sin columna de origen avanza por la suya («d5» no es «exd5»).
+    const columna = partes && (partes[2] || (pieza === 'p' ? partes[4][0] : ''));
+    const candidatas = delaPieza.filter(m => {
+      if (enroque) return m.to - m.from === (enroque[1] ? -2 : 2);
+      const origen = casillaDe(m.from);
+      return casillaDe(m.to) === partes[4] && (!columna || origen[0] === columna) && (!partes[3] || origen[1] === partes[3])
+        && (m.promotion || '') === (partes[5] || '').toLowerCase();
+    });
+    if (candidatas.length === 1) {
+      const m = candidatas[0], canonica = tablero._moveToSan(m, delaPieza);
+      // Solo se atiende aquí la notación exacta (salvo «=», jaques, comentarios o ceros en el enroque).
+      if (sinAdornos(canonica) === sinAdornos(enroque ? limpio.replace(/0/g, 'O') : limpio)) {
+        tablero._makeMove(m);
+        return { san: canonica, uci: casillaDe(m.from) + casillaDe(m.to) + (m.promotion || ''), pieza: m.piece, captura: m.captured || '' };
+      }
+    }
+  }
+  const m = tablero.move(san);
+  if (!m) throw new Error('Jugada ilegal');
+  return { san: m.san, uci: m.from + m.to + (m.promotion || ''), pieza: m.piece, captura: m.captured || '' };
+}
+
 /** La reconstrucción se comparte entre calidad, repertorio, pruebas y ejercicios. */
 export function inspeccionarPartida(p) {
   const anterior = cache.get(p);
@@ -26,9 +62,7 @@ export function inspeccionarPartida(p) {
     const sans = jugadasDe(leida.jugadas);
     if (!sans.length) throw new Error('Sin jugadas para estudiar');
     for (const san of sans) {
-      const m = tablero.move(san);
-      if (!m) throw new Error('Jugada ilegal');
-      r.movimientos.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), pieza: m.piece, captura: m.captured || '' });
+      r.movimientos.push(jugarSan(tablero, san));
       r.posiciones.push(tablero.fen());
     }
     const resultado = p.resultado || leida.resultado;
