@@ -256,7 +256,7 @@ const ocultarEstado = () => { el.estado.classList.add('oculto'); el.estado.class
 
 /** La primera vez (sin ningún torneo ni jugador): qué es ChessRival, cómo empezar y un ejemplo para probar con un clic. */
 function mostrarBienvenida() {
-  el.estado.classList.remove('oculto'); el.estado.classList.add('bienvenida');
+  el.estado.classList.remove('oculto', 'con-esqueleto'); el.estado.classList.add('bienvenida');
   // Un tablero decorativo (4×4) con piezas de verdad y, al lado, el mensaje y los botones; debajo, los tres pasos.
   const piezas = { 1: 'bK', 3: 'bR', 5: 'wP', 6: 'bN', 8: 'wQ', 10: 'bP', 13: 'wK', 14: 'wP' };
   const casillas = Array.from({ length: 16 }, (_, i) => `<i class="${(Math.floor(i / 4) + i) % 2 ? 'osc' : 'cla'}">${piezas[i] ? `<img src="assets/Piezas/${piezas[i]}.png" alt="" draggable="false">` : ''}</i>`).join('');
@@ -703,6 +703,12 @@ async function anadirJugador(texto) {
   } finally {
     cargandoURL = false; actualizarBotonCargar();
     if (jugadores.length > 0) ocultarEstado();
+    else if (el.estado.querySelector('.cargando-bloque')) {
+      // Sin resultado o cancelado y sin tarjetas: el indicador seguiría girando; se recupera la pantalla anterior.
+      const pie = el.pie.textContent;
+      await cargarVista();
+      el.pie.textContent = pie;
+    }
   }
 }
 
